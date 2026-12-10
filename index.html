@@ -197,4 +197,27 @@ function changePin(){let old=$('oldPin').value,n=$('newPin').value,c=$('confirmP
 function logoutApp(){if(!confirm('Tizimdan chiqasizmi?'))return;sessionStorage.removeItem('ijaraDemoUnlocked');$('loginScreen').classList.remove('hidden');$('pinInput').value='';$('pinInput').focus()}
 $('loanDate').value=today();$('returnDate').value=today();$('payDate').value=today();$('expenseDate').value=today();loadBizSettings();$('notifyEnabled').checked=localStorage.getItem('ijara_hisob_notifications')==='1';addLoanLine();render();
 if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Offline rejim ishga tushmadi:', err))); }
-</script></body></html>
+  </script>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyC6VpuhwNqEKRVgoWiRhR2kupuI2gspPP0",
+  authDomain: "hisob-al.firebaseapp.com",
+  databaseURL: "https://hisob-al-default-rtdb.europe-west1.firebasedatabase.app",
+  projectId: "hisob-al",
+  storageBucket: "hisob-al.firebasestorage.app",
+  messagingSenderId: "428470267100",
+  appId: "1:428470267100:web:5c44e61ceca56a9c4d5819",
+  measurementId: "G-5BCY6PYWCZ"
+};
+
+if (!firebase.apps.length) {
+  firebase.initializeApp(firebaseConfig);
+}
+
+window.hisobAlFirebase = {
+  auth: firebase.auth(),
+  database: firebase.database()
+};
+</script>
+</body></html>
