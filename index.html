@@ -239,7 +239,7 @@
       position: fixed;
       right: 16px;
       bottom: 78px;
-      z-index: 400;
+      z-index: 80;
       background: #0f172a;
       color: #fff;
       padding: 10px 14px;
@@ -2327,7 +2327,6 @@
       document.getElementById('authRole').value = 'entrepreneur';
       toggleAuthFields();
       document.getElementById('authTenant').value = state.auth?.tenantId || 'default_biz';
-      m.style.display = 'flex';
       m.classList.add('open');
     }
 
@@ -2359,11 +2358,7 @@
         state.auth = { role: 'entrepreneur', tenantId: loginVal, loggedIn: true };
       }
       save();
-      const authModal = document.getElementById('authModal');
-      if (authModal) {
-        authModal.classList.remove('open');
-        authModal.style.display = 'none';
-      }
+      document.getElementById('authModal')?.classList.remove('open');
       applyRoleVisibility();
       renderAll();
       showToast('Tizimga kirdingiz');
@@ -2655,11 +2650,6 @@
       load();
       applyLang();
       renderAll();
-      const authModal = document.getElementById('authModal');
-      if (authModal && state.auth && state.auth.loggedIn) {
-        authModal.classList.remove('open');
-        authModal.style.display = 'none';
-      }
       const initialTab = (location.hash || '').replace(/^#/, '') || 'home';
       goTab(initialTab);
     });
