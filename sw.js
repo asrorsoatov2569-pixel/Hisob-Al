@@ -1,8 +1,10 @@
-const CACHE_NAME = 'ijara-hisob-pwa-v2';
+const CACHE_NAME = 'ijara-hisob-pwa-v3';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
-  event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES)));
+  event.waitUntil(
+    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_FILES))
+  );
   self.skipWaiting();
 });
 
@@ -16,12 +18,14 @@ self.addEventListener('activate', event => {
 });
 
 self.addEventListener('fetch', event => {
-  if (event.request.method !== 'GET' || new URL(event.request.url).origin !== self.location.origin) return;
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
 
   const isHtml = event.request.mode === 'navigate' || event.request.destination === 'document';
   if (isHtml) {
     event.respondWith(
-      fetch(event.request)
+      fetch(new Request(event.request.url, { cache: 'no-store' }))
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
@@ -35,12 +39,14 @@ self.addEventListener('fetch', event => {
   }
 
   event.respondWith(
-    caches.match(event.request).then(cached => cached || fetch(event.request).then(response => {
-      if (response && response.ok) {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
-      }
-      return response;
-    }))
+    caches.match(event.request).then(cached =>
+      cached || fetch(event.request).then(response => {
+        if (response && response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
+        }
+        return response;
+      })
+    )
   );
 });
