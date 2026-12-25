@@ -20,7 +20,7 @@
       --radius: 14px;
     }
 
-    * { box-sizing: border-box; }
+    *, *::before, *::after { box-sizing: border-box; }
 
     body {
       margin: 0;
@@ -573,4 +573,498 @@
         <div class="settings-group-title">Hisob va ko‘p qurilmali sinxronlash</div>
         <div class="settings-body">
           <div style="font-size:13px;margin-bottom:10px;">
-            Hisob turi: <strong id="currentRoleBadge">Tadbirkor</strong> ·
+            Hisob turi: <strong id="currentRoleBadge">Tadbirkor</strong> · Biznes ID: <code id="currentTenantCode">-</code>
+          </div>
+          <div class="field">
+            <label for="syncEndpoint">Bulut / sinxronlash manzili (JSON API)</label>
+            <input id="syncEndpoint" type="url" placeholder="https://example.com/api/sync" />
+          </div>
+          <div class="actions" style="margin-bottom:12px;">
+            <button type="button" class="btn btn-primary" onclick="syncCloudPush()">Bulutga yuborish</button>
+            <button type="button" class="btn" onclick="syncCloudPull()">Bulutdan yuklash</button>
+            <button type="button" class="btn" onclick="openAuthModal()">Hisobni almashtirish</button>
+          </div>
+          <div id="adminUsersPanel" style="display:none;border-top:1px solid var(--border);padding-top:12px;">
+            <strong style="font-size:13px;">Tadbirkorlar (login / parol)</strong>
+            <div class="grid-2" style="gap:8px;margin-top:8px;">
+              <input id="newTenantName" type="text" placeholder="Tadbirkor / biznes nomi" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);" />
+              <input id="newTenantId" type="text" placeholder="Login / Biznes ID (masalan: biz_02)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);" />
+              <input id="newTenantPass" type="text" placeholder="Umumiy parol" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);" />
+              <input id="newTenantDevices" type="number" min="1" value="5" placeholder="Qurilmalar limiti" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);" />
+            </div>
+            <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="addTenantAccount()">Tadbirkor qo‘shish</button>
+            <table><thead><tr><th>Biznes</th><th>Login</th><th>Parol</th><th>Holat</th></tr></thead><tbody id="tenantsTable"></tbody></table>
+
+            <div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+              <strong style="font-size:13px;">Yangi reliz yuborish</strong>
+              <div class="grid-2" style="gap:8px;margin-top:8px;">
+                <input id="releaseVersionInput" type="text" placeholder="Versiya (masalan: 1.2.0)" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);" />
+                <input id="releaseNotesInput" type="text" placeholder="Yangi funksiyalar izohi" style="padding:8px 10px;border-radius:8px;border:1px solid var(--border);" />
+              </div>
+              <button type="button" class="btn btn-primary" style="margin-top:8px;" onclick="publishAppUpdate()">Yangilanishni yuborish</button>
+            </div>
+          </div>
+
+          <div id="entrepreneurUpdateBox" style="margin-top:12px;padding:10px 12px;border-radius:10px;background:#eff6ff;border:1px solid #bfdbfe;font-size:12.5px;">
+            <div>Ilova versiyasi: <strong id="appVerLabel">1.0.0</strong> · So‘nggi reliz: <strong id="latestVerLabel">1.0.0</strong></div>
+            <div id="releaseNotesLabel" style="color:var(--muted);margin-top:3px;"></div>
+            <button type="button" class="btn btn-primary" id="applyUpdateBtn" style="display:none;margin-top:8px;padding:6px 12px;" onclick="applyAppUpdate()">Yangilanishni o‘rnatish</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="reports">Hisobotlar</div>
+        <div class="settings-body">
+          <div class="actions">
+            <button type="button" class="btn" onclick="exportCsv()" data-i18n="exportCsv">CSV yuklab olish</button>
+            <button type="button" class="btn" onclick="window.print()" data-i18n="printPdf">Chop etish / PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title" data-i18n="notifications">Bildirishnomalar</div>
+        <div class="settings-body">
+          <label class="check-row">
+            <input id="profileNotify" type="checkbox" checked onchange="saveProfile()" />
+            <span>Qurilmada bildirishnoma ko‘rsatish ruxsati</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-group">
+        <div class="settings-group-title">Chek sozlamalari</div>
+        <div class="settings-body">
+          <div class="field"><label for="profileOrg">Ijara / korxona nomi</label><input id="profileOrg" type="text" placeholder="Masalan: Lesa ijara" /></div>
+          <div class="field"><label for="profileStaffList">Mas’ul shaxslar (vergul bilan)</label><input id="profileStaffList" type="text" placeholder="Ali, Vali, Sardor" /></div>
+          <div class="field"><label for="profileName">Chekdagi faol mas’ul shaxs</label><select id="profileName"></select></div>
+          <div class="field"><label for="profilePhone">Telefon raqami 1</label><input id="profilePhone" type="tel" placeholder="+998 ..." /></div>
+          <div class="field"><label for="profileAddress">Telefon raqami 2 / manzil</label><input id="profileAddress" type="text" placeholder="+998 ... yoki manzil" /></div>
+          <button type="button" class="btn btn-primary" onclick="saveProfile()">Saqlash</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAHSULOTLAR -->
+    <section id="products" class="tab">
+      <div class="section-head"><h2>Mahsulotlar</h2><span>Ombor inventari</span></div>
+      <div class="prod-stats">
+        <div class="prod-stat"><div class="prod-stat-k">Jami dona</div><div class="prod-stat-v" id="prodStatTotal">0</div></div>
+        <div class="prod-stat"><div class="prod-stat-k">Ijarada</div><div class="prod-stat-v" id="prodStatRented">0</div></div>
+        <div class="prod-stat"><div class="prod-stat-k">Bo‘sh dona</div><div class="prod-stat-v" id="prodStatAvail">0</div></div>
+        <div class="prod-stat"><div class="prod-stat-k">Turlar soni</div><div class="prod-stat-v" id="prodStatTypes">0</div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Mahsulot qo‘shish</h3>
+          <div class="field"><label for="prodName">Nomi</label><input id="prodName" type="text" placeholder="Masalan: Lesa zinapoya" /></div>
+          <div class="field"><label for="prodTotal">Jami dona</label><input id="prodTotal" type="number" min="0" value="1" /></div>
+          <div class="field"><label for="prodRate">Kunlik ijara narxi (so‘m)</label><input id="prodRate" type="number" min="0" value="0" /></div>
+          <button type="button" class="btn btn-primary" onclick="addProduct()">Qo‘shish</button>
+        </div>
+        <div class="card">
+          <div class="prod-toolbar">
+            <h3 style="margin:0;">Ro‘yxat</h3>
+            <input id="prodSearch" class="prod-search" type="search" placeholder="Qidiruv..." oninput="renderProducts()" />
+          </div>
+          <table>
+            <thead><tr><th>Nomi</th><th>Jami</th><th>Bo‘sh</th><th>Narx/kun</th><th>Holat</th><th></th></tr></thead>
+            <tbody id="productsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- MIJOZLAR -->
+    <section id="clients" class="tab">
+      <div class="section-head"><h2>Mijozlar</h2><span>Mijozlar bazasi</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Mijoz qo‘shish</h3>
+          <div class="field"><label for="clientName">F.I.O.</label><input id="clientName" type="text" placeholder="Ism Familiya" /></div>
+          <div class="field"><label for="clientPhone">Telefon</label><input id="clientPhone" type="text" placeholder="+998 90 000 00 00" /></div>
+          <button type="button" class="btn btn-primary" onclick="addClient()">Saqlash</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Mijozlar ro‘yxati</h3>
+          <table><thead><tr><th>F.I.O.</th><th>Telefon</th><th></th></tr></thead><tbody id="clientsTable"></tbody></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- IJARA SHARTNOMALARI (FAQAT FAOL) -->
+    <section id="loans" class="tab">
+      <div class="section-head"><h2>Ijara shartnomalari</h2><span>Faqat faol shartnomalar</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Yangi ijara</h3>
+          <div class="field"><label for="loanClient">Mijoz</label><select id="loanClient"></select></div>
+          <div class="field"><label for="loanProduct">Mahsulot</label><select id="loanProduct" onchange="syncLoanRateFromProduct()"></select></div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="field"><label for="loanQty">Soni (dona)</label><input id="loanQty" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
+            <div class="field"><label for="loanDays">Muddati (kun)</label><input id="loanDays" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
+          </div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="field"><label for="loanRate">Narx (so‘m/kun)</label><input id="loanRate" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
+            <div class="field"><label for="loanDiscount">Chegirma (so‘m)</label><input id="loanDiscount" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
+          </div>
+          <div class="field"><label for="loanDueDate">Qaytarish sanasi</label><input id="loanDueDate" type="date" /></div>
+          <div class="card" style="padding:10px 12px;margin-bottom:12px;background:#f8fafc;">
+            <div style="font-size:12px;color:var(--muted);">Hisoblangan summa: <strong id="loanCalcTotal">0 so‘m</strong></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Boshlang‘ich to‘lov (ixtiyoriy):</div>
+            <input id="loanPaid" type="number" min="0" value="0" style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);" oninput="updateLoanPreview()" />
+            <div style="font-size:12.5px;margin-top:6px;">Qolgan qarz: <strong id="loanCalcDebt">0 so‘m</strong></div>
+          </div>
+          <button type="button" class="btn btn-primary" onclick="createLoan()">Rasmiylashtirish</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Faol shartnomalar</h3>
+          <table>
+            <thead><tr><th>Mijoz</th><th>Mahsulot</th><th>Qolgan</th><th>Jami</th><th>Qarz</th><th>Amallar</th></tr></thead>
+            <tbody id="loansTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TO‘LOVLAR -->
+    <section id="payments" class="tab">
+      <div class="section-head"><h2>To‘lovlar</h2><span>Kirim va qarzdorlikni yopish</span></div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">To‘lov qabul qilish</h3>
+          <div class="field"><label for="payLoan">Shartnoma / mijoz</label><select id="payLoan" onchange="syncPayAmount()"></select></div>
+          <div class="field"><label for="payAmount">Summa (so‘m)</label><input id="payAmount" type="number" min="1" value="0" /></div>
+          <div class="field">
+            <label for="payMethod">To‘lov usuli</label>
+            <select id="payMethod">
+              <option value="Naqd">Naqd</option>
+              <option value="Karta">Karta</option>
+              <option value="O‘tkazma">O‘tkazma</option>
+            </select>
+          </div>
+          <div class="actions">
+            <button type="button" class="btn btn-primary" onclick="recordPayment()">To‘lovni saqlash</button>
+            <button type="button" class="btn" onclick="recordPaymentByMethod('Naqd')">💵 Naqd</button>
+            <button type="button" class="btn" onclick="recordPaymentByMethod('Karta')">💳 Karta</button>
+          </div>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;" data-i18n="paymentsHistory">To‘lovlar tarixi</h3>
+          <div style="overflow-x:auto;">
+            <table><thead><tr><th>Mijoz</th><th>Usul</th><th>Summa</th><th>Sana</th><th>Chek</th></tr></thead><tbody id="paymentsTable"></tbody></table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MOLIYA -->
+    <section id="finance" class="tab">
+      <div class="section-head"><h2>Moliya</h2><span>Kirim, xarajat, foyda va qarzdorlik</span></div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="card"><div class="kpi-label">Jami kirim</div><div class="kpi-val" id="finIncome">0 so‘m</div><div class="kpi-sub">Qabul qilingan to‘lovlar</div></div>
+        <div class="card"><div class="kpi-label">Jami xarajat</div><div class="kpi-val" id="finExpense">0 so‘m</div><div class="kpi-sub">Operatsion chiqimlar</div></div>
+        <div class="card"><div class="kpi-label">Sof balans / Qarz</div><div class="kpi-val" id="finNet">0 so‘m</div><div class="kpi-sub">Qarzdorlik: <strong class="debt-text" id="financeDebt">0 so‘m</strong></div></div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-top:0;">Xarajat qo‘shish</h3>
+          <div class="field"><label for="expTitle">Sababi</label><input id="expTitle" type="text" placeholder="Masalan: Yetkazib berish / ta’mir" /></div>
+          <div class="field"><label for="expAmount">Summa (so‘m)</label><input id="expAmount" type="number" min="1" value="0" /></div>
+          <button type="button" class="btn btn-primary" onclick="addExpense()">Xarajatni qo‘shish</button>
+        </div>
+        <div class="card">
+          <h3 style="margin-top:0;">Xarajatlar ro‘yxati</h3>
+          <table><thead><tr><th>Sabab</th><th>Summa</th><th>Sana</th><th></th></tr></thead><tbody id="expensesTable"></tbody></table>
+        </div>
+      </div>
+
+      <div class="section-head" style="margin-top:20px;">
+        <h2 data-i18n="statsTitle">Statistika va diagrammalar</h2>
+        <span data-i18n="statsSub">Mahsulot daromadi, oylik savdo va mas’ul xodimlar</span>
+      </div>
+      <div class="grid-3" style="margin-bottom:14px;">
+        <div class="card"><div class="kpi-label">Kunlik sotuv</div><div class="kpi-val" id="salesDaily">0 so‘m</div><div class="kpi-sub">Bugungi tushum</div></div>
+        <div class="card"><div class="kpi-label">Oylik sotuv</div><div class="kpi-val" id="salesMonthly">0 so‘m</div><div class="kpi-sub">Joriy oy tushumi</div></div>
+        <div class="card"><div class="kpi-label">Yillik sotuv</div><div class="kpi-val" id="salesYearly">0 so‘m</div><div class="kpi-sub">Joriy yil tushumi</div></div>
+      </div>
+      <div class="grid-3">
+        <div class="card"><h3 style="margin-top:0;font-size:15px;">Eng ko‘p daromad keltirgan mahsulotlar</h3><div id="chartTopProducts"></div></div>
+        <div class="card"><h3 style="margin-top:0;font-size:15px;">Oylar bo‘yicha savdo</h3><div id="chartMonthlySales"></div></div>
+        <div class="card"><h3 style="margin-top:0;font-size:15px;">Xodimlar faolligi</h3><div id="chartStaffSales"></div></div>
+      </div>
+    </section>
+
+    <!-- OMBOR (MAVJUD / IJARADAGI / ARXIV / TARIx) -->
+    <section id="warehouse" class="tab">
+      <div class="card">
+        <h2 style="margin-top:0;" data-i18n="warehouse">Ombor</h2>
+        <p style="color:var(--muted);font-size:13px;" data-i18n="warehouseSub">Mavjud qoldiq, ijaradagi jihozlar va yopilgan shartnomalar arxivi.</p>
+        <div class="sub-tabs" role="tablist">
+          <button type="button" class="sub-tab-btn active" data-wh="available" onclick="switchWarehouseTab('available')">Mavjud</button>
+          <button type="button" class="sub-tab-btn" data-wh="rented" onclick="switchWarehouseTab('rented')">Ijaradagi</button>
+          <button type="button" class="sub-tab-btn" data-wh="archive" onclick="switchWarehouseTab('archive')">Yopilgan / Arxiv</button>
+          <button type="button" class="sub-tab-btn" data-wh="logs" onclick="switchWarehouseTab('logs')">Harakatlar tarixi</button>
+        </div>
+
+        <div id="wh-available" class="wh-pane">
+          <table><thead><tr><th>Mahsulot</th><th>Jami</th><th>Bo‘sh</th><th>Narx/kun</th></tr></thead><tbody id="whAvailableTable"></tbody></table>
+        </div>
+        <div id="wh-rented" class="wh-pane" style="display:none;">
+          <table><thead><tr><th>Mijoz</th><th>Mahsulot</th><th>Qolgan</th><th>Muddat</th><th>Qarz</th></tr></thead><tbody id="whRentedTable"></tbody></table>
+        </div>
+        <div id="wh-archive" class="wh-pane" style="display:none;">
+          <table><thead><tr><th>Mijoz</th><th>Mahsulot</th><th>Ishlagan kun</th><th>Ishlamagan kun</th><th>Jami</th><th>Chek</th></tr></thead><tbody id="whArchiveTable"></tbody></table>
+        </div>
+        <div id="wh-logs" class="wh-pane" style="display:none;">
+          <table><thead><tr><th>Amal</th><th>Tafsilot</th><th>Sana</th></tr></thead><tbody id="logsTable"></tbody></table>
+        </div>
+        <table style="display:none;"><tbody id="returnsTable"></tbody></table>
+      </div>
+    </section>
+  </main>
+
+  <nav id="tabs" aria-label="Asosiy menyu">
+    <button type="button" data-tab="home" onclick="goTab('home')"><span class="nav-ico">⌂</span><span>Bosh sahifa</span></button>
+    <button type="button" data-tab="products" onclick="goTab('products')"><span class="nav-ico">▣</span><span>Mahsulotlar</span></button>
+    <button type="button" data-tab="clients" onclick="goTab('clients')"><span class="nav-ico">☺</span><span>Mijozlar</span></button>
+    <button type="button" data-tab="loans" onclick="goTab('loans')"><span class="nav-ico">◷</span><span>Ijara shartnomalari</span></button>
+    <button type="button" data-tab="payments" onclick="goTab('payments')"><span class="nav-ico">💳</span><span>To‘lovlar</span></button>
+    <button type="button" data-tab="finance" onclick="goTab('finance')"><span class="nav-ico">▤</span><span>Moliya</span></button>
+    <button type="button" data-tab="warehouse" onclick="goTab('warehouse')"><span class="nav-ico">▦</span><span>Ombor</span></button>
+  </nav>
+
+  <!-- QAYTARISH VA ISHLAMAGAN KUNLAR MODALI -->
+  <div id="returnDateModal" class="calendar-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="returnDateTitle">
+    <div class="calendar-modal">
+      <h3 id="returnDateTitle" style="margin:0 0 6px;font-size:16px;">Qaytarish sanasi va ishlamagan kunlar</h3>
+      <p id="returnDateSub" style="margin:0 0 12px;font-size:12.5px;color:var(--muted);"></p>
+      <div class="field">
+        <label for="returnDatePicker">Qaytarish sanasi</label>
+        <input id="returnDatePicker" type="date" onchange="rebuildOffdaysPicker()" />
+      </div>
+      <div class="field">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+          <label style="margin:0;">Ishlamagan kunlar (sanalarni bosing)</label>
+          <button type="button" class="btn" style="padding:4px 8px;font-size:11.5px;" onclick="selectSundaysInRange()">Yakshanbalarni belgilash</button>
+        </div>
+        <div id="offdaysChips" class="offdays-grid"></div>
+      </div>
+      <div class="field">
+        <label for="offdaysReason">Izoh (ixtiyoriy)</label>
+        <input id="offdaysReason" type="text" placeholder="Masalan: Yomg‘ir, bayram yoki yakshanba" />
+      </div>
+      <div id="offdaysSummary" style="font-size:12.5px;color:var(--muted);margin-bottom:12px;"></div>
+      <div class="actions" style="justify-content:flex-end;">
+        <button type="button" class="btn" onclick="closeReturnDateModal(null)">Bekor qilish</button>
+        <button type="button" class="btn btn-primary" onclick="confirmReturnDateModal()">Tasdiqlash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- KIRISH (ROL TANLASH OYNASISIZ) -->
+  <div id="authModal" class="auth-screen open" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+    <div class="auth-card">
+      <div class="auth-logo">
+        <img src="./icons/icon-192.png" alt="HISOB AL" onerror="this.style.display='none';this.parentNode.textContent='HA';" />
+      </div>
+      <h2 id="authTitle" style="margin:0 0 16px;font-size:20px;font-weight:700;text-align:center;">HISOB AL</h2>
+      <div class="field">
+        <label for="authTenant">Login</label>
+        <input id="authTenant" type="text" placeholder="Login" autocomplete="username" />
+      </div>
+      <div class="field">
+        <label for="authPin">Parol</label>
+        <input id="authPin" type="password" maxlength="24" placeholder="Parol" autocomplete="current-password" />
+      </div>
+      <button type="button" class="auth-btn" onclick="loginWithRole()">Kirish</button>
+      <button type="button" class="auth-link-btn" onclick="toggleForgotPassword()">Parolni unutdingizmi?</button>
+      <div id="forgotPasswordBox" class="auth-help-box">
+        Parolni tiklash uchun tizim administratori bilan bog‘laning.
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const STORAGE_KEY = 'hisob_al_state_v1';
+
+    function createDefaultState() {
+      return {
+        profile: { name: '', staff: ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'], org: 'HISOB AL', phone: '', address: '', notify: true, lang: 'uz', theme: 'light' },
+        products: [
+          { id: 'p1', name: 'Lesa zinapoya', total: 12, rented: 0, rate: 0 },
+          { id: 'p2', name: 'Lesa (to‘liq)', total: 10, rented: 0, rate: 0 },
+          { id: 'p3', name: 'Temir badya', total: 6, rented: 0, rate: 0 },
+          { id: 'p4', name: 'Temir bayok', total: 5, rented: 0, rate: 0 },
+          { id: 'p5', name: 'Temir paddon', total: 10, rented: 0, rate: 0 },
+          { id: 'p6', name: 'Qaychi', total: 8, rented: 0, rate: 0 }
+        ],
+        clients: [],
+        loans: [],
+        returns: [],
+        payments: [],
+        expenses: [],
+        notifications: [],
+        logs: [],
+        shifts: [],
+        auth: { role: 'entrepreneur', tenantId: 'default_biz', loggedIn: false },
+        adminAuth: { login: 'admin', pass: 'admin123' },
+        release: { installedVersion: '1.0.0', latestVersion: '1.0.0', notes: 'Asosiy versiya' },
+        tenants: [{ name: 'Asosiy ijara', id: 'default_biz', sharedPass: '1234', maxDevices: 5, active: true }]
+      };
+    }
+
+    let state = createDefaultState();
+    let currentWarehouseTab = 'available';
+
+    function esc(v) {
+      return String(v ?? '')
+        .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+        .replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+    }
+
+    function pushNotification(title, text) {
+      if (!state.notifications) state.notifications = [];
+      state.notifications.unshift({
+        id: 'n_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title, text, date: new Date().toLocaleString('uz-UZ'), read: false
+      });
+      state.notifications = state.notifications.slice(0, 50);
+      if (state.profile?.notify !== false && 'Notification' in window && Notification.permission === 'granted') {
+        try { new Notification(title, { body: text, icon: './icons/icon-192.png' }); } catch (_) {}
+      }
+    }
+
+    function toggleNotifPanel(e) {
+      if (e) e.stopPropagation();
+      const panel = document.getElementById('notifPanel');
+      if (!panel) return;
+      const open = panel.style.display === 'none';
+      panel.style.display = open ? 'block' : 'none';
+      if (open) {
+        (state.notifications || []).forEach(n => n.read = true);
+        save();
+        renderNotifications();
+      }
+    }
+
+    function clearNotifications() {
+      state.notifications = [];
+      save();
+      renderNotifications();
+    }
+
+    function renderNotifications() {
+      const list = document.getElementById('notifList');
+      const badge = document.getElementById('notifBadge');
+      const items = state.notifications || [];
+      const todayStr = new Date().toISOString().slice(0, 10);
+      const overdue = state.loans.filter(l => l.status === 'Faol' && l.dueDate && l.dueDate < todayStr);
+      const unread = items.filter(n => !n.read).length + overdue.length;
+      if (badge) {
+        badge.textContent = String(unread);
+        badge.style.display = unread > 0 ? 'inline-block' : 'none';
+      }
+      if (!list) return;
+      const parts = overdue.map(l => `<div style="padding:8px;border-radius:8px;background:#fef2f2;border:1px solid #fecaca;margin-bottom:6px;"><div style="font-weight:700;color:#b91c1c;">Muddati o‘tgan ijara</div><div>${esc(l.clientName)} — ${esc(l.productName)} (${esc(l.dueDate)})</div></div>`);
+      items.forEach(n => {
+        parts.push(`<div style="padding:8px;border-radius:8px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:6px;"><div style="font-weight:700;">${esc(n.title)}</div><div>${esc(n.text)}</div><div style="font-size:11px;color:#64748b;margin-top:2px;">${esc(n.date)}</div></div>`);
+      });
+      list.innerHTML = parts.join('') || '<div style="color:#64748b;padding:8px 0;">Yangi bildirishnoma yo‘q</div>';
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove('show'), 2400);
+    }
+
+    function addLog(action, detail) {
+      state.logs.unshift({ action, detail, date: new Date().toLocaleString('uz-UZ') });
+      state.logs = state.logs.slice(0, 150);
+    }
+
+    function load() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          const def = createDefaultState();
+          state = { ...def, ...parsed, profile: { ...def.profile, ...(parsed.profile || {}) } };
+        }
+      } catch (e) { console.error(e); }
+      syncProfileInputs();
+    }
+
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
+    }
+
+    function syncProfileInputs() {
+      const staffArr = Array.isArray(state.profile.staff) && state.profile.staff.length
+        ? state.profile.staff.slice(0, 4) : ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'];
+      const staffInput = document.getElementById('profileStaffList');
+      if (staffInput) staffInput.value = staffArr.join(', ');
+      const staffSel = document.getElementById('profileName');
+      if (staffSel) {
+        staffSel.innerHTML = staffArr.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+        staffSel.value = state.profile.name && staffArr.includes(state.profile.name) ? state.profile.name : staffArr[0];
+      }
+      document.getElementById('profileOrg').value = state.profile.org || 'HISOB AL';
+      document.getElementById('profilePhone').value = state.profile.phone || '';
+      document.getElementById('profileAddress').value = state.profile.address || '';
+      const n = document.getElementById('profileNotify');
+      if (n) n.checked = state.profile.notify !== false;
+      const langSel = document.getElementById('profileLang');
+      const curLang = state.profile.lang || 'uz';
+      if (langSel) langSel.value = curLang;
+      document.getElementById('headerOrg').textContent = state.profile.org || 'HISOB AL';
+      document.getElementById('headerOperator').textContent = state.profile.name ? `Operator: ${state.profile.name}` : 'Ijara boshqaruv tizimi';
+    }
+
+    function saveProfile() {
+      const rawStaff = (document.getElementById('profileStaffList')?.value || '').split(/[,\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+      state.profile.staff = rawStaff.length ? rawStaff : ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'];
+      const chosenName = document.getElementById('profileName').value.trim();
+      state.profile.name = state.profile.staff.includes(chosenName) ? chosenName : state.profile.staff[0];
+      state.profile.org = document.getElementById('profileOrg').value.trim() || 'HISOB AL';
+      state.profile.phone = document.getElementById('profilePhone').value.trim();
+      state.profile.address = document.getElementById('profileAddress').value.trim();
+      const n = document.getElementById('profileNotify');
+      if (n) {
+        state.profile.notify = Boolean(n.checked);
+        if (state.profile.notify && 'Notification' in window && Notification.permission === 'default') {
+          Notification.requestPermission().catch(() => {});
+        }
+      }
+      save();
+      syncProfileInputs();
+      showToast('Profil saqlandi');
+    }
+
+    function toggleProfileBox(id) {
+      const box = document.getElementById(id);
+      if (box) box.style.display = box.style.display === 'none' ? 'block' : 'none';
+    }
+
+    const I18N = {
+      uz: { reports: 'Hisobotlar', exportCsv: 'CSV yuklab olish', printPdf: 'Chop etish / PDF', notifications: 'Bildirishnomalar', warehouse: 'Ombor', warehouseSub: 'Mavjud qoldiq, ijaradagi jihozlar va yopilgan shartnomalar arxivi.' },
+      ky: { reports: 'Ҳисоботлар', exportCsv: 'CSV юклаб олиш', printPdf: 'Чоп этиш / PDF', notifications: 'Билдиришномалар', warehouse: 'Омбор', warehouseSub: 'Мавжуд қолдиқ, ижарадаги жиҳозлар ва ёпилган шартномалар архиви.' },
+      ru: { reports: 'Отчёты', exportCsv: 'Скачать CSV', printPdf: 'Печать / PDF', notifications: 'Уведомления', warehouse: 'Склад', warehouseSub: 'Доступные остатки, аренда и архив закрытых договоров.' },
+      en: { reports: 'Reports', exportCsv: 'Download CSV', printPdf: 'Print / PDF', notifications: 'Notifications', warehouse: 'Warehouse', warehouseSub: 'Available stock, rented items, and closed contracts archive.' }
+    };
+
+    function applyLang() {
+      const lang = state.profile.lang || 'uz';
+      const dict = I18N[lang] || I18N.uz;
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const k = el.getAttribute('data-i18n');
+        if (dict[k]) el.textContent = dict[k];
+      });
+      const sub = document.getElementById('currentLangSub');
+      if (sub) sub.textContent = 'Joriy til: ' + (lang === 'ky' ? 'Ўзбекча' : lang === 'ru' ? 'Русский' : lang === 'en' ? 'English' : 'O‘zbekcha');
