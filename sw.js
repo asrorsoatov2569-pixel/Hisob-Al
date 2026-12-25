@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ijara-hisob-pwa-v3';
+const CACHE_NAME = 'hisob-al-pwa-v4';
 const APP_FILES = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', event => {
@@ -21,6 +21,7 @@ self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
 
   const isHtml = event.request.mode === 'navigate' || event.request.destination === 'document';
   if (isHtml) {
