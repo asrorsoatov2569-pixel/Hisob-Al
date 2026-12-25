@@ -1,17 +1,114 @@
 {
-  "id": "./",
-  "name": "IJARA HISOB 17",
-  "short_name": "IJARA HISOB",
-  "description": "Ijara, mijozlar, shartnomalar, to‘lovlar va moliya hisobi",
-  "lang": "uz",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#f2f6fb",
-  "theme_color": "#123b35",
-  "icons": [
-    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
-  ]
-}
+
+Copy path
+id
+:
+"./"
+
+Copy path
+name
+:
+"HISOB AL"
+
+Copy path
+short_name
+:
+"HISOB AL"
+
+Copy path
+description
+:
+"Ijara, mijozlar, shartnomalar, to‘lovlar va moliya hisobi"
+
+Copy path
+lang
+:
+"uz"
+
+Copy path
+start_url
+:
+"./"
+
+Copy path
+scope
+:
+"./"
+
+Copy path
+display
+:
+"standalone"
+
+Copy path
+orientation
+:
+"any"
+
+Copy path
+background_color
+:
+"#eef4ff"
+
+Copy path
+theme_color
+:
+"#1d4ed8"
+
+Copy path
+
+icons
+:
+[
+
+Copy path
+
+0
+:
+{
+
+Copy path
+src
+:
+"./icons/icon-192.png"
+
+Copy path
+sizes
+:
+"192x192"
+
+Copy path
+type
+:
+"image/png"
+
+Copy path
+purpose
+:
+"any"
+
+Copy path
+
+1
+:
+{
+
+Copy path
+src
+:
+"./icons/icon-512.png"
+
+Copy path
+sizes
+:
+"512x512"
+
+Copy path
+type
+:
+"image/png"
+
+Copy path
+purpose
+:
+"any"
