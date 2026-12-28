@@ -727,6 +727,7 @@
             <div class="field"><label for="loanRate">Narx (so‘m/kun)</label><input id="loanRate" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
             <div class="field"><label for="loanDiscount">Chegirma (so‘m)</label><input id="loanDiscount" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
           </div>
+          <div class="field"><label for="loanStartDate">Berilgan sana (boshlanish)</label><input id="loanStartDate" type="date" /></div>
           <div class="field"><label for="loanDueDate">Qaytarish sanasi</label><input id="loanDueDate" type="date" /></div>
           <div class="card" style="padding:10px 12px;margin-bottom:12px;background:#f8fafc;">
             <div style="font-size:12px;color:var(--muted);">Hisoblangan summa: <strong id="loanCalcTotal">0 so‘m</strong></div>
@@ -1297,8 +1298,8 @@
       const startDate = document.getElementById('loanStartDate')?.value || new Date().toISOString().slice(0, 10);
       state.loans.push({
         id: loanId, clientId, clientName: client.name, productId, productName: product.name,
-  qty, remainingQty: qty, startDate,
-  days, dueDate, rate: manualRate, discount: disc, total, debt,
+        qty, remainingQty: qty, startDate,
+        days, dueDate, rate: manualRate, discount: disc, total, debt,
         nonWorkingDays: [], nonWorkingReason: '', billableDays: days,
         staffName: state.profile.name || 'Mas’ul', status: 'Faol'
       });
@@ -1737,6 +1738,9 @@
         ? state.products.map(p => `<option value="${p.id}">${esc(p.name)} (bo‘sh: ${Math.max(0, p.total - p.rented)})</option>`).join('')
         : '<option value="">Mahsulot yo‘q</option>';
 
+      const startInput = document.getElementById('loanStartDate');
+      if (startInput && !startInput.value) startInput.value = new Date().toISOString().slice(0, 10);
+
       document.getElementById('loansTable').innerHTML = activeLoans.map(l => {
         const rem = Number(l.remainingQty ?? l.qty);
         const debtNum = Number(l.debt || 0);
@@ -1913,3 +1917,4 @@
   </script>
 </body>
 </html>
+```[cite: 5, 6, 7, 10]
