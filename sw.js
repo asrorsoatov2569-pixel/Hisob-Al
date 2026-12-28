@@ -23,18 +23,24 @@ self.addEventListener('fetch', event => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
-  const isHtml = event.request.mode === 'navigate' || event.request.destination === 'document';
-  if (isHtml) {
+  const isHtmlOrMeta =
+    event.request.mode === 'navigate' ||
+    event.request.destination === 'document' ||
+    url.pathname.endsWith('/manifest.webmanifest') ||
+    url.pathname.includes('/icons/');
+
+  if (isHtmlOrMeta) {
     event.respondWith(
       fetch(new Request(event.request.url, { cache: 'no-store' }))
         .then(response => {
           if (response && response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('./index.html', copy));
+            const cacheKey = event.request.mode === 'navigate' ? './index.html' : event.request;
+            caches.open(CACHE_NAME).then(cache => cache.put(cacheKey, copy));
           }
           return response;
         })
-        .catch(() => caches.match('./index.html'))
+        .catch(() => caches.match(event.request).then(r => r || caches.match('./index.html')))
     );
     return;
   }
@@ -47,7 +53,7 @@ self.addEventListener('fetch', event => {
           caches.open(CACHE_NAME).then(cache => cache.put(event.request, copy));
         }
         return response;
-      })
+      }).catch(() => cached)
     )
   );
 });
