@@ -97,7 +97,6 @@
       background: #ffffff;
       color: var(--primary);
     }
-
     .wrap { max-width: 1180px; margin: 0 auto; padding: 18px 16px 24px; }
 
     .section-head {
@@ -535,7 +534,6 @@
             <li>Yopilgan shartnomalar <strong>Ombor → Yopilgan / Arxiv</strong>da saqlanadi.</li>
           </ul>
         </div>
-
         <button type="button" class="settings-row" onclick="inviteUser()">
           <div class="settings-row-left"><span class="settings-ico">👥</span><div><div class="settings-title">Foydalanuvchini taklif qilish</div><div class="settings-sub">HISOB AL taklifini yuborish</div></div></div>
           <span class="settings-chev">›</span>
@@ -719,18 +717,18 @@
           <h3 style="margin-top:0;">Yangi ijara</h3>
           <div class="field"><label for="loanClient">Mijoz</label><select id="loanClient"></select></div>
           <div class="field"><label for="loanProduct">Mahsulot</label><select id="loanProduct" onchange="syncLoanRateFromProduct()"></select></div>
-          <div class="grid-2" style="gap:10px;">
-            <div class="field"><label for="loanQty">Soni (dona)</label><input id="loanQty" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
-            <div class="field"><label for="loanDays">Muddati (kun)</label><input id="loanDays" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
-          </div>
+          <div class="field"><label for="loanQty">Soni (dona)</label><input id="loanQty" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
           <div class="grid-2" style="gap:10px;">
             <div class="field"><label for="loanRate">Narx (so‘m/kun)</label><input id="loanRate" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
             <div class="field"><label for="loanDiscount">Chegirma (so‘m)</label><input id="loanDiscount" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
           </div>
-          <div class="field"><label for="loanStartDate">Berilgan sana (boshlanish)</label><input id="loanStartDate" type="date" /></div>
-          <div class="field"><label for="loanDueDate">Qaytarish sanasi</label><input id="loanDueDate" type="date" /></div>
+          <div class="grid-2" style="gap:10px;">
+            <div class="field"><label for="loanStartDate">Berilgan sana (boshlanish)</label><input id="loanStartDate" type="date" oninput="updateLoanPreview()" /></div>
+            <div class="field"><label for="loanDueDate">Qaytarish sanasi</label><input id="loanDueDate" type="date" oninput="updateLoanPreview()" /></div>
+          </div>
           <div class="card" style="padding:10px 12px;margin-bottom:12px;background:#f8fafc;">
-            <div style="font-size:12px;color:var(--muted);">Hisoblangan summa: <strong id="loanCalcTotal">0 so‘m</strong></div>
+            <div style="font-size:12px;color:var(--muted);">Hisoblangan summa (kuniga): <strong id="loanCalcTotal">0 so‘m</strong></div>
+            <div style="font-size:12px;color:var(--muted);margin-top:2px;">Muddat bo‘yicha taxminiy summa (<span id="loanCalcDays">1</span> kun): <strong id="loanCalcPeriodTotal">0 so‘m</strong></div>
             <div style="font-size:12px;color:var(--muted);margin-top:2px;">Boshlang‘ich to‘lov (ixtiyoriy):</div>
             <input id="loanPaid" type="number" min="0" value="0" style="width:100%;margin-top:6px;padding:7px 10px;border-radius:8px;border:1px solid var(--border);" oninput="updateLoanPreview()" />
             <div style="font-size:12.5px;margin-top:6px;">Qolgan qarz: <strong id="loanCalcDebt">0 so‘m</strong></div>
@@ -770,9 +768,12 @@
           </div>
         </div>
         <div class="card">
-          <h3 style="margin-top:0;" data-i18n="paymentsHistory">To‘lovlar tarixi</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <h3 style="margin:0;" data-i18n="paymentsHistory">To‘lovlar tarixi</h3>
+            <button type="button" class="btn btn-danger" style="padding:5px 10px;font-size:12px;" onclick="clearAllPaymentsAndResetDebts()">Barcha to‘lovlarni o‘chirish</button>
+          </div>
           <div style="overflow-x:auto;">
-            <table><thead><tr><th>Mijoz</th><th>Usul</th><th>Summa</th><th>Sana</th><th>Chek</th></tr></thead><tbody id="paymentsTable"></tbody></table>
+            <table><thead><tr><th>Mijoz</th><th>Usul</th><th>Summa</th><th>Sana</th><th>Chek / O‘chirish</th></tr></thead><tbody id="paymentsTable"></tbody></table>
           </div>
         </div>
       </div>
@@ -798,7 +799,7 @@
           <table><thead><tr><th>Sabab</th><th>Summa</th><th>Sana</th><th></th></tr></thead><tbody id="expensesTable"></tbody></table>
         </div>
       </div>
-
+      
       <div class="section-head" style="margin-top:20px;">
         <h2 data-i18n="statsTitle">Statistika va diagrammalar</h2>
         <span data-i18n="statsSub">Mahsulot daromadi, oylik savdo va mas’ul xodimlar</span>
@@ -853,6 +854,73 @@
     <button type="button" data-tab="finance" onclick="goTab('finance')"><span class="nav-ico">▤</span><span>Moliya</span></button>
     <button type="button" data-tab="warehouse" onclick="goTab('warehouse')"><span class="nav-ico">▦</span><span>Ombor</span></button>
   </nav>
+
+  <!-- SHARTNOMANI TAHRIRLASH VA QO‘SHIMCHA MAHSULOT/SANA QO‘SHISH MODALI -->
+  <div id="editLoanModal" class="calendar-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="editLoanTitle">
+    <div class="calendar-modal" style="max-width:560px;">
+      <h3 id="editLoanTitle" style="margin:0 0 6px;font-size:16px;">Shartnomani tahrirlash va qo‘shimcha kiritish</h3>
+      <p id="editLoanSub" style="margin:0 0 12px;font-size:12.5px;color:var(--muted);"></p>
+      <div class="grid-2" style="gap:10px;">
+        <div class="field">
+          <label for="editLoanStartDate">Asosiy berilgan sana</label>
+          <input id="editLoanStartDate" type="date" onchange="recalcEditLoanModal()" />
+        </div>
+        <div class="field">
+          <label for="editLoanDueDate">Qaytarish sanasi</label>
+          <input id="editLoanDueDate" type="date" onchange="recalcEditLoanModal()" />
+        </div>
+      </div>
+      <div class="grid-2" style="gap:10px;">
+        <div class="field">
+          <label for="editLoanRate">Kunlik narx (so‘m)</label>
+          <input id="editLoanRate" type="number" min="0" value="0" oninput="recalcEditLoanModal()" />
+        </div>
+        <div class="field">
+          <label for="editLoanDiscount">Chegirma (so‘m)</label>
+          <input id="editLoanDiscount" type="number" min="0" value="0" oninput="recalcEditLoanModal()" />
+        </div>
+      </div>
+
+      <div class="card" style="padding:12px;margin-bottom:12px;background:#f8fafc;">
+        <div style="font-weight:700;font-size:13px;margin-bottom:8px;">Qo‘shimcha mahsulot / sana qo‘shish</div>
+        <div class="grid-2" style="gap:8px;">
+          <div class="field" style="margin-bottom:6px;">
+            <label for="addonProduct">Mahsulot</label>
+            <select id="addonProduct"></select>
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="addonDate">Olingan sana</label>
+            <input id="addonDate" type="date" />
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="addonQty">Soni (dona)</label>
+            <input id="addonQty" type="number" min="1" value="1" />
+          </div>
+          <div class="field" style="margin-bottom:6px;">
+            <label for="addonRate">Kunlik narx (ixtiyoriy)</label>
+            <input id="addonRate" type="number" min="0" placeholder="Mahsulot narxi" />
+          </div>
+        </div>
+        <button type="button" class="btn" onclick="addLoanAddonItem()">+ Qo‘shimcha qator qo‘shish</button>
+      </div>
+
+      <div style="margin-bottom:12px;">
+        <strong style="font-size:13px;">Shartnoma tarkibi (sanalar bo‘yicha)</strong>
+        <div id="editLoanItemsList" style="margin-top:6px;font-size:12.5px;"></div>
+      </div>
+
+      <div class="card" style="padding:10px 12px;margin-bottom:12px;background:#eff6ff;border-color:#bfdbfe;">
+        <div style="font-size:12.5px;">Kunlik jami: <strong id="editDailyTotal">0 so‘m</strong></div>
+        <div style="font-size:12.5px;">Hisoblangan kunlar: <strong id="editDaysCount">1 kun</strong></div>
+        <div style="font-size:13px;">Yangi jami summa: <strong id="editGrandTotal">0 so‘m</strong> · Qolgan qarz: <strong id="editDebtTotal">0 so‘m</strong></div>
+      </div>
+
+      <div class="actions" style="justify-content:flex-end;">
+        <button type="button" class="btn" onclick="closeEditLoanModal()">Bekor qilish</button>
+        <button type="button" class="btn btn-primary" onclick="saveEditLoanModal()">Saqlash va qayta hisoblash</button>
+      </div>
+    </div>
+  </div>
 
   <!-- QAYTARISH VA ISHLAMAGAN KUNLAR MODALI -->
   <div id="returnDateModal" class="calendar-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="returnDateTitle">
@@ -1063,7 +1131,6 @@
           : (state.auth?.tenantId || 'test');
       }
     }
-
     function updateLoginCredentials() {
       const newLogin = (document.getElementById('secNewLogin')?.value || '').trim();
       const newPass = (document.getElementById('secNewPass')?.value || '').trim();
@@ -1254,31 +1321,100 @@
       updateLoanPreview();
     }
 
+    function localTodayStr() {
+      const d = new Date();
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function parseLocalDate(str) {
+      if (!str) return null;
+      const parts = String(str).slice(0, 10).split('-').map(Number);
+      if (parts.length !== 3 || parts.some(Number.isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function formatLocalDate(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return `${y}-${m}-${day}`;
+    }
+
+    function calcDaysBetween(startStr, endStr) {
+      const s = parseLocalDate(startStr);
+      const e = parseLocalDate(endStr);
+      if (!s || !e || e < s) return 1;
+      return Math.max(1, Math.round((e - s) / 86400000) + 1);
+    }
+
     function calcLoanTotals(product, qty, days, discount, customRate) {
       const rate = customRate !== undefined ? Math.max(0, Number(customRate || 0)) : Number(product?.rate || 0);
-      const gross = Math.max(0, rate * Math.max(1, qty) * Math.max(1, days));
+      const q = Math.max(1, Number(qty || 1));
+      const d = Math.max(1, Number(days || 1));
+      const dailyGross = rate * q;
+      const gross = dailyGross * d;
       const disc = Math.min(gross, Math.max(0, Number(discount || 0)));
-      return { gross, disc, total: Math.max(0, gross - disc) };
+      return { dailyGross, gross, disc, total: Math.max(0, gross - disc) };
+    }
+
+    function calcLoanContractAmount(loan, endDateStr, offdays) {
+      const baseStart = (loan.startDate || endDateStr || localTodayStr()).slice(0, 10);
+      const endStr = (endDateStr || loan.dueDate || baseStart).slice(0, 10);
+      const offSet = new Set((offdays || loan.nonWorkingDays || []).filter(d => d >= baseStart && d <= endStr));
+      const items = Array.isArray(loan.items) && loan.items.length
+        ? loan.items
+        : [{ productId: loan.productId, productName: loan.productName, qty: loan.qty, rate: loan.rate, date: baseStart }];
+
+      let periodGross = 0;
+      let dailyTotal = 0;
+      const breakdown = items.map(it => {
+        const itDate = (it.date || baseStart).slice(0, 10);
+        const itRate = Math.max(0, Number(it.rate ?? loan.rate ?? 0));
+        const itQty = Math.max(1, Number(it.qty || 1));
+        dailyTotal += itRate * itQty;
+        const effectiveStart = itDate > endStr ? endStr : itDate;
+        const allDates = enumerateDates(effectiveStart, endStr);
+        const activeDays = Math.max(1, allDates.filter(dt => !offSet.has(dt)).length);
+        const amount = itRate * itQty * activeDays;
+        periodGross += amount;
+        return { ...it, date: itDate, rate: itRate, qty: itQty, activeDays, amount };
+      });
+
+      const disc = Math.max(0, Number(loan.discount || 0));
+      const total = Math.max(0, periodGross - disc);
+      const rangeDays = calcDaysBetween(baseStart, endStr);
+      const billableDays = Math.max(1, rangeDays - offSet.size);
+      return { dailyTotal, periodGross, disc, total, rangeDays, offCount: offSet.size, billableDays, breakdown };
     }
 
     function updateLoanPreview() {
       const product = state.products.find(p => p.id === document.getElementById('loanProduct')?.value);
       const qty = Math.max(1, Number(document.getElementById('loanQty')?.value || 1));
-      const days = Math.max(1, Number(document.getElementById('loanDays')?.value || 1));
       const discount = Math.max(0, Number(document.getElementById('loanDiscount')?.value || 0));
       const paid = Math.max(0, Number(document.getElementById('loanPaid')?.value || 0));
       const customRate = Number(document.getElementById('loanRate')?.value ?? product?.rate ?? 0);
-      const { total } = calcLoanTotals(product, qty, days, discount, customRate);
+      const startDate = document.getElementById('loanStartDate')?.value || localTodayStr();
+      const dueDate = document.getElementById('loanDueDate')?.value || startDate;
+      const days = dueDate >= startDate ? calcDaysBetween(startDate, dueDate) : 1;
+      const { dailyGross, total } = calcLoanTotals(product, qty, days, discount, customRate);
       const debt = Math.max(0, total - paid);
-      document.getElementById('loanCalcTotal').textContent = `${total.toLocaleString('uz-UZ')} so‘m`;
-      document.getElementById('loanCalcDebt').textContent = `${debt.toLocaleString('uz-UZ')} so‘m`;
+      const calcEl = document.getElementById('loanCalcTotal');
+      const daysEl = document.getElementById('loanCalcDays');
+      const periodEl = document.getElementById('loanCalcPeriodTotal');
+      const debtEl = document.getElementById('loanCalcDebt');
+      if (calcEl) calcEl.textContent = `${dailyGross.toLocaleString('uz-UZ')} so‘m`;
+      if (daysEl) daysEl.textContent = String(days);
+      if (periodEl) periodEl.textContent = `${total.toLocaleString('uz-UZ')} so‘m`;
+      if (debtEl) debtEl.textContent = `${debt.toLocaleString('uz-UZ')} so‘m`;
     }
 
     function createLoan() {
       const clientId = document.getElementById('loanClient').value;
       const productId = document.getElementById('loanProduct').value;
       const qty = Math.max(1, Number(document.getElementById('loanQty').value || 1));
-      const days = Math.max(1, Number(document.getElementById('loanDays')?.value || 1));
       const discount = Math.max(0, Number(document.getElementById('loanDiscount')?.value || 0));
       const paid = Math.max(0, Number(document.getElementById('loanPaid')?.value || 0));
       const client = state.clients.find(c => c.id === clientId);
@@ -1288,25 +1424,27 @@
       if (qty > available) return showToast(`Omborda faqat ${available} dona bor`);
 
       const manualRate = Math.max(0, Number(document.getElementById('loanRate')?.value ?? product.rate ?? 0));
+      const startDate = document.getElementById('loanStartDate')?.value || localTodayStr();
+      const dueDate = document.getElementById('loanDueDate')?.value || startDate;
+      const days = dueDate >= startDate ? calcDaysBetween(startDate, dueDate) : 1;
       const { total, disc } = calcLoanTotals(product, qty, days, discount, manualRate);
       const actualPaid = Math.min(total, paid);
       const debt = Math.max(0, total - actualPaid);
 
       product.rented += qty;
       const loanId = 'l_' + Date.now();
-      const dueDate = document.getElementById('loanDueDate')?.value || '';
-      const startDate = document.getElementById('loanStartDate')?.value || new Date().toISOString().slice(0, 10);
       state.loans.push({
         id: loanId, clientId, clientName: client.name, productId, productName: product.name,
         qty, remainingQty: qty, startDate,
-        days, dueDate, rate: manualRate, discount: disc, total, debt,
+        days, dueDate, rate: manualRate, discount: disc, total, debt, paidTotal: actualPaid,
+        items: [{ productId, productName: product.name, qty, rate: manualRate, date: startDate }],
         nonWorkingDays: [], nonWorkingReason: '', billableDays: days,
         staffName: state.profile.name || 'Mas’ul', status: 'Faol'
       });
       if (actualPaid > 0) {
         state.payments.unshift({ id: 'pay_' + Date.now(), loanId, client: client.name, method: 'Naqd (boshlang‘ich)', amount: actualPaid, date: new Date().toLocaleDateString('uz-UZ') });
       }
-      addLog('Yangi ijara', `${client.name} — ${product.name} (${qty} dona)`);
+      addLog('Yangi ijara', `${client.name} — ${product.name} (${qty} dona, ${startDate})`);
       pushNotification('Yangi ijara shartnomasi', `${client.name}: ${product.name} (${qty} dona)`);
       save(); renderAll(); showToast('Ijara rasmiylashtirildi');
     }
@@ -1327,11 +1465,11 @@
 
     function enumerateDates(startStr, endStr) {
       const res = [];
-      const s = new Date(startStr + 'T00:00:00');
-      const e = new Date(endStr + 'T00:00:00');
-      if (Number.isNaN(s.getTime()) || Number.isNaN(e.getTime()) || e < s) return [endStr];
-      for (let d = new Date(s); d <= e && res.length < 90; d.setDate(d.getDate() + 1)) {
-        res.push(d.toISOString().slice(0, 10));
+      const s = parseLocalDate(startStr);
+      const e = parseLocalDate(endStr);
+      if (!s || !e || e < s) return [endStr];
+      for (let d = new Date(s); d <= e && res.length < 180; d.setDate(d.getDate() + 1)) {
+        res.push(formatLocalDate(d));
       }
       return res;
     }
@@ -1439,25 +1577,172 @@
       syncPayAmount();
     }
 
+    let _editLoanId = null;
+    let _editLoanItems = [];
+
+    function openEditLoanModal(loanId) {
+      const loan = state.loans.find(l => l.id === loanId);
+      if (!loan) return;
+      _editLoanId = loanId;
+      const baseStart = (loan.startDate || localTodayStr()).slice(0, 10);
+      _editLoanItems = (Array.isArray(loan.items) && loan.items.length
+        ? loan.items
+        : [{ productId: loan.productId, productName: loan.productName, qty: loan.qty, rate: loan.rate, date: baseStart }]
+      ).map(it => ({ ...it }));
+
+      document.getElementById('editLoanTitle').textContent = `Shartnomani tahrirlash — ${loan.clientName}`;
+      document.getElementById('editLoanSub').textContent = `Asosiy mahsulot: ${loan.productName}`;
+      document.getElementById('editLoanStartDate').value = baseStart;
+      document.getElementById('editLoanDueDate').value = (loan.dueDate || baseStart).slice(0, 10);
+      document.getElementById('editLoanRate').value = String(Number(loan.rate || 0));
+      document.getElementById('editLoanDiscount').value = String(Number(loan.discount || 0));
+
+      const addonSel = document.getElementById('addonProduct');
+      addonSel.innerHTML = state.products.map(p => `<option value="${p.id}">${esc(p.name)} (bo‘sh: ${Math.max(0, p.total - p.rented)})</option>`).join('');
+      document.getElementById('addonDate').value = localTodayStr();
+      document.getElementById('addonQty').value = '1';
+      document.getElementById('addonRate').value = '';
+
+      recalcEditLoanModal();
+      document.getElementById('editLoanModal').classList.add('open');
+    }
+
+    function closeEditLoanModal() {
+      _editLoanId = null;
+      _editLoanItems = [];
+      document.getElementById('editLoanModal').classList.remove('open');
+    }
+
+    function addLoanAddonItem() {
+      const prodId = document.getElementById('addonProduct')?.value;
+      const prod = state.products.find(p => p.id === prodId);
+      if (!prod) return showToast('Mahsulot tanlang');
+      const qty = Math.max(1, Number(document.getElementById('addonQty')?.value || 1));
+      const dt = document.getElementById('addonDate')?.value || localTodayStr();
+      const rawRate = document.getElementById('addonRate')?.value;
+      const rate = rawRate !== '' && rawRate !== undefined ? Math.max(0, Number(rawRate)) : Math.max(0, Number(prod.rate || 0));
+      _editLoanItems.push({ productId: prod.id, productName: prod.name, qty, rate, date: dt });
+      recalcEditLoanModal();
+    }
+
+    function removeEditLoanItem(idx) {
+      if (_editLoanItems.length <= 1) return showToast('Kamida 1 ta mahsulot qatori qolishi kerak');
+      _editLoanItems.splice(idx, 1);
+      recalcEditLoanModal();
+    }
+
+    function recalcEditLoanModal() {
+      const loan = state.loans.find(l => l.id === _editLoanId);
+      if (!loan) return;
+      const startDate = document.getElementById('editLoanStartDate')?.value || localTodayStr();
+      const dueDate = document.getElementById('editLoanDueDate')?.value || startDate;
+      const rate = Math.max(0, Number(document.getElementById('editLoanRate')?.value || 0));
+      const discount = Math.max(0, Number(document.getElementById('editLoanDiscount')?.value || 0));
+
+      const draft = { ...loan, startDate, dueDate, rate, discount, items: _editLoanItems };
+      const calc = calcLoanContractAmount(draft, dueDate, loan.nonWorkingDays || []);
+      document.getElementById('editLoanItemsList').innerHTML = calc.breakdown.map((it, idx) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;border:1px solid var(--border);border-radius:8px;margin-bottom:5px;background:#fff;">
+          <div><strong>${esc(it.productName)}</strong> · ${it.qty} dona · <span style="color:var(--muted);">${esc(it.date)}</span> · ${it.rate.toLocaleString('uz-UZ')} so‘m/kun (${it.activeDays} kun → <strong>${it.amount.toLocaleString('uz-UZ')}</strong>)</div>
+          <button type="button" class="btn btn-danger" style="padding:2px 7px;font-size:11px;" onclick="removeEditLoanItem(${idx})">×</button>
+        </div>`
+      ).join('');
+
+      const paidSoFar = Number(loan.paidTotal ?? Math.max(0, Number(loan.total || 0) - Number(loan.debt || 0)));
+      const estDebt = Math.max(0, calc.total - paidSoFar);
+      document.getElementById('editDailyTotal').textContent = `${calc.dailyTotal.toLocaleString('uz-UZ')} so‘m`;
+      document.getElementById('editDaysCount').textContent = `${calc.billableDays} kun`;
+      document.getElementById('editGrandTotal').textContent = `${calc.total.toLocaleString('uz-UZ')} so‘m`;
+      document.getElementById('editDebtTotal').textContent = `${estDebt.toLocaleString('uz-UZ')} so‘m`;
+    }
+
+    function saveEditLoanModal() {
+      const loan = state.loans.find(l => l.id === _editLoanId);
+      if (!loan) return;
+      const startDate = document.getElementById('editLoanStartDate')?.value || localTodayStr();
+      const dueDate = document.getElementById('editLoanDueDate')?.value || startDate;
+      const rate = Math.max(0, Number(document.getElementById('editLoanRate')?.value || 0));
+      const discount = Math.max(0, Number(document.getElementById('editLoanDiscount')?.value || 0));
+
+      const oldItems = Array.isArray(loan.items) && loan.items.length
+        ? loan.items
+        : [{ productId: loan.productId, productName: loan.productName, qty: loan.qty, rate: loan.rate, date: loan.startDate || startDate }];
+
+      if (loan.status === 'Faol') {
+        const oldByProd = {};
+        oldItems.forEach(it => { oldByProd[it.productId] = (oldByProd[it.productId] || 0) + Number(it.qty || 0); });
+        const newByProd = {};
+        _editLoanItems.forEach(it => { newByProd[it.productId] = (newByProd[it.productId] || 0) + Number(it.qty || 0); });
+        const allIds = new Set([...Object.keys(oldByProd), ...Object.keys(newByProd)]);
+        for (const pid of allIds) {
+          const diff = (newByProd[pid] || 0) - (oldByProd[pid] || 0);
+          const prod = state.products.find(p => p.id === pid);
+          if (diff > 0 && prod) {
+            const avail = prod.total - prod.rented;
+            if (diff > avail) return showToast(`${prod.name} uchun omborda faqat ${avail} dona bo‘sh`);
+          }
+        }
+        for (const pid of allIds) {
+          const diff = (newByProd[pid] || 0) - (oldByProd[pid] || 0);
+          const prod = state.products.find(p => p.id === pid);
+          if (prod) prod.rented = Math.max(0, Number(prod.rented || 0) + diff);
+        }
+      }
+
+      loan.startDate = startDate;
+      loan.dueDate = dueDate;
+      loan.rate = rate;
+      loan.discount = discount;
+      loan.items = _editLoanItems.map(it => ({ ...it }));
+      const totalQty = loan.items.reduce((s, it) => s + Number(it.qty || 0), 0);
+      loan.qty = totalQty;
+      if (loan.status === 'Faol') loan.remainingQty = totalQty;
+      loan.productId = loan.items[0].productId;
+      loan.productName = loan.items.length > 1
+        ? `${loan.items[0].productName} (+${loan.items.length - 1} qo‘shimcha)`
+        : loan.items[0].productName;
+
+      const calc = calcLoanContractAmount(loan, dueDate, loan.nonWorkingDays || []);
+      const paidSoFar = Number(loan.paidTotal ?? Math.max(0, Number(loan.total || 0) - Number(loan.debt || 0)));
+      loan.days = calc.billableDays;
+      loan.billableDays = calc.billableDays;
+      loan.total = calc.total;
+      loan.debt = Math.max(0, calc.total - paidSoFar);
+
+      addLog('Shartnoma tahrirlandi', `${loan.clientName} — ${loan.productName} (${dueDate}, ${calc.total.toLocaleString('uz-UZ')} so‘m)`);
+      save();
+      closeEditLoanModal();
+      renderAll();
+      showToast('Shartnoma yangilandi va qayta hisoblandi');
+    }
+
     async function returnLoan(loanId) {
       const loan = state.loans.find(l => l.id === loanId);
       if (!loan || loan.status === 'Yopilgan') return;
       const rem = Number(loan.remainingQty ?? loan.qty);
       const picked = await pickReturnDateCalendar(loan, `${loan.clientName} — ${loan.productName} (${rem} dona)`);
       if (!picked) return showToast('Qaytarish bekor qilindi');
-      const product = state.products.find(p => p.id === loan.productId);
-      if (product) product.rented = Math.max(0, product.rented - rem);
-      const { billableDays, offCount, charge } = calcReturnChargeWithOffdays(loan, rem, picked.returnDate, picked.offdays);
+      const items = Array.isArray(loan.items) && loan.items.length
+        ? loan.items
+        : [{ productId: loan.productId, qty: rem }];
+      items.forEach(it => {
+        const prod = state.products.find(p => p.id === it.productId);
+        if (prod) prod.rented = Math.max(0, Number(prod.rented || 0) - Number(it.qty || 0));
+      });
+      const calc = calcLoanContractAmount(loan, picked.returnDate, picked.offdays);
+      const paidSoFar = Number(loan.paidTotal ?? Math.max(0, Number(loan.total || 0) - Number(loan.debt || 0)));
       loan.remainingQty = 0;
-      loan.debt = Number(loan.debt || 0) + charge;
-      loan.total = Number(loan.total || 0) + charge;
+      loan.days = calc.billableDays;
+      loan.billableDays = calc.billableDays;
+      loan.total = calc.total;
+      loan.debt = Math.max(0, calc.total - paidSoFar);
       loan.returnedAt = picked.returnDate;
+      loan.dueDate = picked.returnDate;
       loan.nonWorkingDays = picked.offdays;
       loan.nonWorkingReason = picked.reason;
-      loan.billableDays = billableDays;
       loan.status = 'Yopilgan';
-      state.returns.push({ loanId: loan.id, client: loan.clientName, product: loan.productName, qty: rem, days: billableDays, offCount, charge, date: picked.returnDate });
-      addLog('Yopilgan shartnoma', `${loan.clientName} — ${loan.productName} (${billableDays} kun, ${offCount} ishlamagan)`);
+      state.returns.push({ loanId: loan.id, client: loan.clientName, product: loan.productName, qty: rem, days: calc.billableDays, offCount: calc.offCount, charge: calc.total, date: picked.returnDate });
+      addLog('Yopilgan shartnoma', `${loan.clientName} — ${loan.productName} (${calc.billableDays} kun, ${calc.offCount} ishlamagan)`);
       pushNotification('Shartnoma yopildi', `${loan.clientName}: ${loan.productName} omborga qaytdi`);
       save(); renderAll(); goTab('payments');
       document.getElementById('payLoan').value = loan.id;
@@ -1498,6 +1783,7 @@
       const currentDebt = Number(loan.debt || 0);
       if (currentDebt <= 0) return showToast('Bu shartnomada qarz yo‘q');
       const paid = Math.min(amount, currentDebt);
+      loan.paidTotal = Number(loan.paidTotal ?? Math.max(0, Number(loan.total || 0) - currentDebt)) + paid;
       loan.debt = Math.max(0, currentDebt - paid);
       state.payments.unshift({
         id: 'pay_' + Date.now(),
@@ -1510,6 +1796,60 @@
       addLog('To‘lov', `${loan.clientName}: ${paid.toLocaleString('uz-UZ')} so‘m (${method})`);
       pushNotification('Yangi to‘lov', `${loan.clientName}: ${paid.toLocaleString('uz-UZ')} so‘m (${method})`);
       save(); renderAll(); showToast('To‘lov saqlandi');
+    }
+
+    function deletePayment(payId) {
+      const idx = state.payments.findIndex(p => p.id === payId);
+      if (idx === -1) return;
+      const pay = state.payments[idx];
+      const amt = Number(pay.amount || 0);
+      if (pay.loanId) {
+        const loan = state.loans.find(l => l.id === pay.loanId);
+        if (loan) {
+          const prevPaid = Number(loan.paidTotal ?? Math.max(0, Number(loan.total || 0) - Number(loan.debt || 0)));
+          loan.paidTotal = Math.max(0, prevPaid - amt);
+          loan.debt = Math.max(0, Number(loan.total || 0) - loan.paidTotal);
+          if (loan.status === 'Yopilgan' && Number(loan.remainingQty ?? 0) === 0 && loan.debt > 0) {
+            loan.status = 'Faol';
+            loan.remainingQty = Math.max(1, Number(loan.qty || 1));
+          }
+        }
+      }
+      state.payments.splice(idx, 1);
+      addLog('To‘lov o‘chirildi', `${pay.client}: ${amt.toLocaleString('uz-UZ')} so‘m`);
+      save(); renderAll(); showToast('To‘lov o‘chirildi va qarz qayta hisoblandi');
+    }
+
+    function clearAllPaymentsAndResetDebts() {
+      if (!confirm('Barcha to‘lov yozuvlarini o‘chirib, shartnomalar qarzini qayta hisoblaysizmi?')) return;
+      state.payments = [];
+      state.loans.forEach(l => {
+        l.paidTotal = 0;
+        l.debt = Math.max(0, Number(l.total || 0));
+      });
+      addLog('To‘lovlar tozalandi', 'Barcha to‘lovlar o‘chirildi, qarzlar tiklandi');
+      save(); renderAll(); showToast('Barcha to‘lovlar o‘chirildi');
+    }
+
+    function deleteLoanContract(loanId) {
+      const idx = state.loans.findIndex(l => l.id === loanId);
+      if (idx === -1) return;
+      const loan = state.loans[idx];
+      if (!confirm(`${loan.clientName} — ${loan.productName} shartnomasini va unga bog‘liq to‘lovlarni butunlay o‘chirasizmi?`)) return;
+      if (loan.status === 'Faol') {
+        const items = Array.isArray(loan.items) && loan.items.length
+          ? loan.items
+          : [{ productId: loan.productId, qty: Number(loan.remainingQty ?? loan.qty) }];
+        items.forEach(it => {
+          const prod = state.products.find(p => p.id === it.productId);
+          if (prod) prod.rented = Math.max(0, Number(prod.rented || 0) - Number(it.qty || 0));
+        });
+      }
+      state.payments = state.payments.filter(p => p.loanId !== loanId);
+      state.returns = state.returns.filter(r => r.loanId !== loanId);
+      state.loans.splice(idx, 1);
+      addLog('Shartnoma o‘chirildi', `${loan.clientName} — ${loan.productName}`);
+      save(); renderAll(); showToast('Shartnoma o‘chirildi');
     }
 
     function addExpense() {
@@ -1712,7 +2052,6 @@
       const activeLoans = state.loans.filter(l => l.status === 'Faol');
       const closedLoans = state.loans.filter(l => l.status === 'Yopilgan');
       const debt = state.loans.reduce((s, l) => s + Number(l.debt || 0), 0);
-
       document.getElementById('kpiTotalProducts').textContent = totalProducts;
       document.getElementById('kpiRented').textContent = rented;
       document.getElementById('kpiAvailable').textContent = Math.max(0, totalProducts - rented);
@@ -1738,9 +2077,6 @@
         ? state.products.map(p => `<option value="${p.id}">${esc(p.name)} (bo‘sh: ${Math.max(0, p.total - p.rented)})</option>`).join('')
         : '<option value="">Mahsulot yo‘q</option>';
 
-      const startInput = document.getElementById('loanStartDate');
-      if (startInput && !startInput.value) startInput.value = new Date().toISOString().slice(0, 10);
-
       document.getElementById('loansTable').innerHTML = activeLoans.map(l => {
         const rem = Number(l.remainingQty ?? l.qty);
         const debtNum = Number(l.debt || 0);
@@ -1751,10 +2087,12 @@
           <td>${Number(l.total || 0).toLocaleString('uz-UZ')}</td>
           <td${debtNum > 0 ? ' class="debt-text"' : ''}>${debtNum.toLocaleString('uz-UZ')}</td>
           <td><div class="actions" style="gap:4px;">
+            <button type="button" class="btn" onclick="openEditLoanModal('${l.id}')">Tahrir</button>
             <button type="button" class="btn" onclick="returnLoanPartial('${l.id}')">Qisman</button>
             <button type="button" class="btn btn-primary" onclick="returnLoan('${l.id}')">Qaytarish</button>
             <button type="button" class="btn btn-danger" onclick="cancelLoan('${l.id}')">Bekor</button>
             <button type="button" class="btn" onclick="printLoanReceipt('${l.id}')">Chek</button>
+            <button type="button" class="btn btn-danger" onclick="deleteLoanContract('${l.id}')">O‘chirish</button>
           </div></td>
         </tr>`;
       }).join('') || '<tr><td colspan="6" style="color:var(--muted);">Faol shartnoma yo‘q</td></tr>';
@@ -1789,7 +2127,7 @@
       ).join('');
 
       document.getElementById('paymentsTable').innerHTML = state.payments.length
-        ? state.payments.map(p => `<tr><td>${esc(p.client)}</td><td>${esc(p.method || 'Naqd')}</td><td>${Number(p.amount || 0).toLocaleString('uz-UZ')} so‘m</td><td>${esc(p.date)}</td><td>${p.loanId ? `<button type="button" class="btn" style="padding:4px 8px;font-size:12px;" onclick="printLoanReceipt('${p.loanId}')">Chek</button>` : '-'}</td></tr>`).join('')
+        ? state.payments.map(p => `<tr><td>${esc(p.client)}</td><td>${esc(p.method || 'Naqd')}</td><td>${Number(p.amount || 0).toLocaleString('uz-UZ')} so‘m</td><td>${esc(p.date)}</td><td><div class="actions" style="gap:4px;">${p.loanId ? `<button type="button" class="btn" style="padding:4px 8px;font-size:12px;" onclick="printLoanReceipt('${p.loanId}')">Chek</button>` : ''}<button type="button" class="btn btn-danger" style="padding:4px 8px;font-size:12px;" onclick="deletePayment('${p.id}')">×</button></div></td></tr>`).join('')
         : '<tr><td colspan="5" style="color:var(--muted);">Hali to‘lovlar kiritilmagan</td></tr>';
 
       document.getElementById('logsTable').innerHTML = state.logs.length
@@ -1917,4 +2255,3 @@
   </script>
 </body>
 </html>
-```[cite: 5, 6, 7, 10]
