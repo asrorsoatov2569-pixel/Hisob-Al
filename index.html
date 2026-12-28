@@ -1022,8 +1022,9 @@
       syncProfileInputs();
     }
 
-    function save() {
+   function save() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
+      if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     }
 
     function syncProfileInputs() {
@@ -1787,6 +1788,65 @@
       const panel = document.getElementById('notifPanel');
       if (panel && !e.target.closest('#notifPanel') && !e.target.closest('#notifBtn')) panel.style.display = 'none';
     });
+    const SUPABASE_URL = 'https://olgjkytbgvgdzzvadas.supabase.co';
+const SUPABASE_ANON_KEY = 'sb_publishable_Ae3bNvmLsjTxkD69T5_kDg_YiV-UUpW';
+const WORKSPACE_ID = 'hisob-al-main';
+
+let syncTimer = null;
+
+async function pullCloudState() {
+  if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('SIZNING_')) return false;
+  const endpoint = `${SUPABASE_URL}/rest/v1/hisob_al_states?workspace_id=eq.${encodeURIComponent(WORKSPACE_ID)}&select=payload,updated_at`;
+  const res = await fetch(endpoint, {
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    }
+  });
+  if (!res.ok) return false;
+  const rows = await res.json();
+  if (!rows.length || !rows[0].payload) return false;
+
+  const cloudUpdated = Date.parse(rows[0].updated_at || 0);
+  const localUpdated = Number(localStorage.getItem('hisob_al_updated_at') || 0);
+
+  if (cloudUpdated >= localUpdated) {
+    state = rows[0].payload;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem('hisob_al_updated_at', String(cloudUpdated));
+    return true;
+  }
+  return false;
+}
+
+async function pushCloudState() {
+  if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('SIZNING_')) return;
+  const nowIso = new Date().toISOString();
+  const nowMs = Date.parse(nowIso);
+  localStorage.setItem('hisob_al_updated_at', String(nowMs));
+
+  await fetch(`${SUPABASE_URL}/rest/v1/hisob_al_states?on_conflict=workspace_id`, {
+    method: 'POST',
+    headers: {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      'Content-Type': 'application/json',
+      Prefer: 'resolution=merge-duplicates,return=minimal'
+    },
+    body: JSON.stringify({
+      workspace_id: WORKSPACE_ID,
+      payload: state,
+      updated_at: nowIso
+    })
+  });
+}
+
+function scheduleCloudSync() {
+  clearTimeout(syncTimer);
+  syncTimer = setTimeout(() => {
+    pushCloudState().catch(() => {});
+  }, 500);
+}
   </script>
 </body>
 </html>
