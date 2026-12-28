@@ -1082,10 +1082,9 @@
       showToast('Yangi login va parol saqlandi');
     }
 
-    function saveProfile() {
-      const rawStaff = (document.getElementById('profileStaffList')?.value || '').split(/[,
-]+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
-      state.profile.staff = rawStaff.length ? rawStaff : ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'];
+   function saveProfile() {
+  const rawStaff = (document.getElementById('profileStaffList')?.value || '').split(/[,\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+  state.profile.staff = rawStaff.length ? rawStaff : ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'];
       const chosenName = document.getElementById('profileName').value.trim();
       state.profile.name = state.profile.staff.includes(chosenName) ? chosenName : state.profile.staff[0];
       state.profile.org = document.getElementById('profileOrg').value.trim() || 'HISOB AL';
