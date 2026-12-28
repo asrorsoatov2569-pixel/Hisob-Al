@@ -1294,10 +1294,11 @@
       product.rented += qty;
       const loanId = 'l_' + Date.now();
       const dueDate = document.getElementById('loanDueDate')?.value || '';
+      const startDate = document.getElementById('loanStartDate')?.value || new Date().toISOString().slice(0, 10);
       state.loans.push({
         id: loanId, clientId, clientName: client.name, productId, productName: product.name,
-        qty, remainingQty: qty, startDate: new Date().toISOString().slice(0, 10),
-        days, dueDate, rate: manualRate, discount: disc, total, debt,
+  qty, remainingQty: qty, startDate,
+  days, dueDate, rate: manualRate, discount: disc, total, debt,
         nonWorkingDays: [], nonWorkingReason: '', billableDays: days,
         staffName: state.profile.name || 'Mas’ul', status: 'Faol'
       });
