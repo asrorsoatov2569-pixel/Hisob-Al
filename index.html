@@ -900,8 +900,8 @@
       <button type="button" class="auth-link-btn" onclick="toggleForgotPassword()">Sinov kirish ma’lumotlari</button>
       <div id="forgotPasswordBox" class="auth-help-box">
         <strong>Sinov login va parol:</strong><br/>
-        • Tadbirkor: Login <code>test</code> · Parol <code>1234</code><br/>
-        • Administrator: Login <code>admin</code> · Parol <code>admin1234</code><br/>
+- Tadbirkor: Login <code>test</code> · Parol <code>1234</code><br/>
+- Administrator: Login <code>admin</code> · Parol <code>admin1234</code><br/>
         Kirgandan so‘ng <strong>Profil → Login va parolni o‘zgartirish</strong> orqali o‘z parolingizni qo‘yishingiz mumkin.
       </div>
     </div>
@@ -1016,13 +1016,20 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           const def = createDefaultState();
-          state = { ...def, ...parsed, profile: { ...def.profile, ...(parsed.profile || {}) } };
+          state = {
+            ...def,
+            ...parsed,
+            profile: { ...def.profile, ...(parsed.profile || {}) },
+            auth: { ...def.auth, ...(parsed.auth || {}) },
+            adminAuth: { ...def.adminAuth, ...(parsed.adminAuth || {}) },
+            release: { ...def.release, ...(parsed.release || {}) }
+          };
         }
       } catch (e) { console.error(e); }
       syncProfileInputs();
     }
 
-   function save() {
+    function save() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { console.error(e); }
       if (typeof scheduleCloudSync === 'function') scheduleCloudSync();
     }
@@ -1083,9 +1090,9 @@
       showToast('Yangi login va parol saqlandi');
     }
 
-   function saveProfile() {
-  const rawStaff = (document.getElementById('profileStaffList')?.value || '').split(/[,\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
-  state.profile.staff = rawStaff.length ? rawStaff : ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'];
+    function saveProfile() {
+      const rawStaff = (document.getElementById('profileStaffList')?.value || '').split(/[,\n]+/).map(s => s.trim()).filter(Boolean).slice(0, 4);
+      state.profile.staff = rawStaff.length ? rawStaff : ['Mas’ul 1', 'Mas’ul 2', 'Mas’ul 3', 'Mas’ul 4'];
       const chosenName = document.getElementById('profileName').value.trim();
       state.profile.name = state.profile.staff.includes(chosenName) ? chosenName : state.profile.staff[0];
       state.profile.org = document.getElementById('profileOrg').value.trim() || 'HISOB AL';
@@ -1190,7 +1197,14 @@
         try {
           const parsed = JSON.parse(String(reader.result || '{}'));
           const def = createDefaultState();
-          state = { ...def, ...parsed, profile: { ...def.profile, ...(parsed.profile || {}) } };
+          state = {
+            ...def,
+            ...parsed,
+            profile: { ...def.profile, ...(parsed.profile || {}) },
+            auth: { ...def.auth, ...(parsed.auth || {}) },
+            adminAuth: { ...def.adminAuth, ...(parsed.adminAuth || {}) },
+            release: { ...def.release, ...(parsed.release || {}) }
+          };
           save(); syncProfileInputs(); renderAll();
           showToast('Ma’lumotlar tiklandi');
         } catch { showToast('Noto‘g‘ri JSON fayl'); }
@@ -1479,11 +1493,20 @@
       const loan = state.loans.find(l => l.id === loanId);
       if (!loan) return showToast('Shartnoma tanlang');
       if (amount <= 0) return showToast('Summani kiriting');
-      const paid = Math.min(amount, Number(loan.debt || 0));
-      loan.debt = Math.max(0, Number(loan.debt || 0) - paid);
-      state.payments.unshift({ id: 'pay_' + Date.now(), loanId: loan.id, client: loan.clientName, method, amount: paid || amount, date: new Date().toLocaleDateString('uz-UZ') });
-      addLog('To‘lov', `${loan.clientName}: ${(paid || amount).toLocaleString('uz-UZ')} so‘m (${method})`);
-      pushNotification('Yangi to‘lov', `${loan.clientName}: ${(paid || amount).toLocaleString('uz-UZ')} so‘m (${method})`);
+      const currentDebt = Number(loan.debt || 0);
+      if (currentDebt <= 0) return showToast('Bu shartnomada qarz yo‘q');
+      const paid = Math.min(amount, currentDebt);
+      loan.debt = Math.max(0, currentDebt - paid);
+      state.payments.unshift({
+        id: 'pay_' + Date.now(),
+        loanId: loan.id,
+        client: loan.clientName,
+        method,
+        amount: paid,
+        date: new Date().toLocaleDateString('uz-UZ')
+      });
+      addLog('To‘lov', `${loan.clientName}: ${paid.toLocaleString('uz-UZ')} so‘m (${method})`);
+      pushNotification('Yangi to‘lov', `${loan.clientName}: ${paid.toLocaleString('uz-UZ')} so‘m (${method})`);
       save(); renderAll(); showToast('To‘lov saqlandi');
     }
 
@@ -1572,10 +1595,20 @@
       document.getElementById('authModal').classList.add('open');
     }
 
-    function loginWithRole() {
+    async function loginWithRole() {
       const loginVal = (document.getElementById('authTenant')?.value || '').trim();
       const pin = (document.getElementById('authPin')?.value || '').trim();
       if (!loginVal || !pin) return showToast('Login va parolni kiriting');
+
+      try {
+        const changed = await pullCloudState();
+        if (changed) {
+          syncProfileInputs();
+          applyLang();
+          renderAll();
+        }
+      } catch (_) {}
+
       if (loginVal === (state.adminAuth?.login || 'admin') && pin === (state.adminAuth?.pass || 'admin1234')) {
         state.auth = { role: 'admin', tenantId: 'ADMIN_SYSTEM', loggedIn: true };
       } else {
@@ -1637,7 +1670,18 @@
         const res = await fetch(`${url}${sep}tenantId=${encodeURIComponent(state.auth.tenantId)}`);
         if (!res.ok) throw new Error();
         const data = await res.json();
-        if (data?.products) { state = { ...createDefaultState(), ...data }; save(); renderAll(); showToast('Bulutdan yuklandi'); }
+        if (data?.products) {
+          const def = createDefaultState();
+          state = {
+            ...def,
+            ...data,
+            profile: { ...def.profile, ...(data.profile || {}) },
+            auth: { ...def.auth, ...(data.auth || {}) },
+            adminAuth: { ...def.adminAuth, ...(data.adminAuth || {}) },
+            release: { ...def.release, ...(data.release || {}) }
+          };
+          save(); renderAll(); showToast('Bulutdan yuklandi');
+        }
       } catch { showToast('Bulutdan yuklab bo‘lmadi'); }
     }
 
@@ -1782,71 +1826,89 @@
       if ('serviceWorker' in navigator) {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       }
+      pullCloudState().then((changed) => {
+        if (changed) {
+          syncProfileInputs();
+          applyLang();
+          renderAll();
+          document.getElementById('authTenant').value = state.auth?.tenantId || 'test';
+        }
+      }).catch(() => {});
     });
 
     document.addEventListener('click', (e) => {
       const panel = document.getElementById('notifPanel');
       if (panel && !e.target.closest('#notifPanel') && !e.target.closest('#notifBtn')) panel.style.display = 'none';
     });
+
     const SUPABASE_URL = 'https://olgjkytbgvgdzzvadas.supabase.co';
-const SUPABASE_ANON_KEY = 'sb_publishable_Ae3bNvmLsjTxkD69T5_kDg_YiV-UUpW';
-const WORKSPACE_ID = 'hisob-al-main';
+    const SUPABASE_ANON_KEY = 'sb_publishable_Ae3bNvmLsjTxkD69T5_kDg_YiV-UUpW';
+    const WORKSPACE_ID = 'hisob-al-main';
 
-let syncTimer = null;
+    let syncTimer = null;
 
-async function pullCloudState() {
-  if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('SIZNING_')) return false;
-  const endpoint = `${SUPABASE_URL}/rest/v1/hisob_al_states?workspace_id=eq.${encodeURIComponent(WORKSPACE_ID)}&select=payload,updated_at`;
-  const res = await fetch(endpoint, {
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    async function pullCloudState() {
+      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('SIZNING_')) return false;
+      const endpoint = `${SUPABASE_URL}/rest/v1/hisob_al_states?workspace_id=eq.${encodeURIComponent(WORKSPACE_ID)}&select=payload,updated_at`;
+      const res = await fetch(endpoint, {
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      });
+      if (!res.ok) return false;
+      const rows = await res.json();
+      const incoming = rows?.[0]?.payload;
+      if (!rows?.length || !incoming || typeof incoming !== 'object') return false;
+
+      const cloudUpdated = Date.parse(rows[0].updated_at || 0);
+      const localUpdated = Number(localStorage.getItem('hisob_al_updated_at') || 0);
+
+      if (cloudUpdated >= localUpdated) {
+        const def = createDefaultState();
+        state = {
+          ...def,
+          ...incoming,
+          profile: { ...def.profile, ...(incoming.profile || {}) },
+          auth: { ...def.auth, ...(incoming.auth || {}) },
+          adminAuth: { ...def.adminAuth, ...(incoming.adminAuth || {}) },
+          release: { ...def.release, ...(incoming.release || {}) }
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        localStorage.setItem('hisob_al_updated_at', String(cloudUpdated));
+        return true;
+      }
+      return false;
     }
-  });
-  if (!res.ok) return false;
-  const rows = await res.json();
-  if (!rows.length || !rows[0].payload) return false;
 
-  const cloudUpdated = Date.parse(rows[0].updated_at || 0);
-  const localUpdated = Number(localStorage.getItem('hisob_al_updated_at') || 0);
+    async function pushCloudState() {
+      if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('SIZNING_')) return;
+      const nowIso = new Date().toISOString();
+      const nowMs = Date.parse(nowIso);
+      localStorage.setItem('hisob_al_updated_at', String(nowMs));
 
-  if (cloudUpdated >= localUpdated) {
-    state = rows[0].payload;
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    localStorage.setItem('hisob_al_updated_at', String(cloudUpdated));
-    return true;
-  }
-  return false;
-}
+      await fetch(`${SUPABASE_URL}/rest/v1/hisob_al_states?on_conflict=workspace_id`, {
+        method: 'POST',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal'
+        },
+        body: JSON.stringify({
+          workspace_id: WORKSPACE_ID,
+          payload: state,
+          updated_at: nowIso
+        })
+      });
+    }
 
-async function pushCloudState() {
-  if (!SUPABASE_ANON_KEY || SUPABASE_ANON_KEY.includes('SIZNING_')) return;
-  const nowIso = new Date().toISOString();
-  const nowMs = Date.parse(nowIso);
-  localStorage.setItem('hisob_al_updated_at', String(nowMs));
-
-  await fetch(`${SUPABASE_URL}/rest/v1/hisob_al_states?on_conflict=workspace_id`, {
-    method: 'POST',
-    headers: {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates,return=minimal'
-    },
-    body: JSON.stringify({
-      workspace_id: WORKSPACE_ID,
-      payload: state,
-      updated_at: nowIso
-    })
-  });
-}
-
-function scheduleCloudSync() {
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => {
-    pushCloudState().catch(() => {});
-  }, 500);
-}
+    function scheduleCloudSync() {
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => {
+        pushCloudState().catch(() => {});
+      }, 500);
+    }
   </script>
 </body>
 </html>
