@@ -2262,6 +2262,327 @@
         pushCloudState().catch(() => {});
       }, 500);
     }
+    function syncLoanRateFromProduct() {
+      const pid = document.getElementById('loanProduct')?.value;
+      const p = state.products.find(x => x.id === pid);
+      const rateEl = document.getElementById('loanRate');
+      if (p && rateEl) {
+        rateEl.value = Number(p.rate || 0);
+        updateLoanPreview();
+      }
+      let draftLoanItems = [];
+    let editingLoanId = null;
+    let editingLoanItems = [];
+
+    function renderDraftLoanItems() {
+      const box = document.getElementById('draftLoanItems');
+      if (!box) return;
+      if (!draftLoanItems.length) {
+        box.innerHTML = '<div style="color:var(--muted);font-size:12px;">Hozircha ro‘yxat bo‘sh — 1, 2, 3 yoki undan ko‘p mahsulot qo‘shing.</div>';
+        return;
+      }
+      box.innerHTML = draftLoanItems.map((it, idx) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:4px;">
+          <div><strong>${esc(it.productName)}</strong> · ${it.qty} dona × ${Number(it.rate || 0).toLocaleString('uz-UZ')} so‘m/kun</div>
+          <button type="button" class="btn btn-danger" style="padding:2px 7px;font-size:11px;" onclick="removeDraftLoanItem(${idx})">×</button>
+        </div>`
+      ).join('');
+    }
+
+    function addDraftLoanItem() {
+      const productId = document.getElementById('loanProduct')?.value;
+      const product = state.products.find(p => p.id === productId);
+      if (!product) return showToast('Mahsulot tanlang');
+      const qty = Math.max(1, Number(document.getElementById('loanQty')?.value || 1));
+      const rate = Math.max(0, Number(document.getElementById('loanRate')?.value ?? product.rate ?? 0));
+      const inDraft = draftLoanItems.filter(x => x.productId === productId).reduce((s, x) => s + x.qty, 0);
+      const avail = Math.max(0, Number(product.total || 0) - Number(product.rented || 0));
+      if (inDraft + qty > avail) return showToast(`${product.name}: omborda faqat ${avail} dona bo‘sh`);
+
+      draftLoanItems.push({ productId, productName: product.name, qty, rate });
+      renderDraftLoanItems();
+      updateLoanPreview();
+      showToast(`${product.name} qo‘shildi`);
+    }
+
+    function removeDraftLoanItem(idx) {
+      draftLoanItems.splice(idx, 1);
+      renderDraftLoanItems();
+      updateLoanPreview();
+    }
+
+    function updateLoanPreview() {
+      const discount = Math.max(0, Number(document.getElementById('loanDiscount')?.value || 0));
+      const paid = Math.max(0, Number(document.getElementById('loanPaid')?.value || 0));
+      const startDate = document.getElementById('loanStartDate')?.value || localTodayStr();
+      const dueDate = document.getElementById('loanDueDate')?.value || startDate;
+      const days = dueDate >= startDate ? calcDaysBetween(startDate, dueDate) : 1;
+
+      let dailyGross = 0;
+      if (draftLoanItems.length) {
+        dailyGross = draftLoanItems.reduce((s, it) => s + Number(it.rate || 0) * Number(it.qty || 0), 0);
+      } else {
+        const p = state.products.find(x => x.id === document.getElementById('loanProduct')?.value);
+        const qty = Math.max(1, Number(document.getElementById('loanQty')?.value || 1));
+        const rate = Math.max(0, Number(document.getElementById('loanRate')?.value ?? p?.rate ?? 0));
+        dailyGross = rate * qty;
+      }
+
+      const gross = dailyGross * days;
+      const disc = Math.min(gross, discount);
+      const total = Math.max(0, gross - disc);
+      const debt = Math.max(0, total - paid);
+
+      const calcEl = document.getElementById('loanCalcTotal');
+      const daysEl = document.getElementById('loanCalcDays');
+      const periodEl = document.getElementById('loanCalcPeriodTotal');
+      const debtEl = document.getElementById('loanCalcDebt');
+      if (calcEl) calcEl.textContent = `${dailyGross.toLocaleString('uz-UZ')} so‘m`;
+      if (daysEl) daysEl.textContent = String(days);
+      if (periodEl) periodEl.textContent = `${total.toLocaleString('uz-UZ')} so‘m`;
+      if (debtEl) debtEl.textContent = `${debt.toLocaleString('uz-UZ')} so‘m`;
+    }
+
+    function createLoan() {
+      const clientId = document.getElementById('loanClient')?.value;
+      const client = state.clients.find(c => c.id === clientId);
+      if (!client) return showToast('Mijozni tanlang');
+
+      const startDate = document.getElementById('loanStartDate')?.value || localTodayStr();
+      const dueDate = document.getElementById('loanDueDate')?.value || startDate;
+      const days = dueDate >= startDate ? calcDaysBetween(startDate, dueDate) : 1;
+
+      let items = draftLoanItems.map(it => ({ ...it, date: startDate }));
+      if (!items.length) {
+        const p = state.products.find(x => x.id === document.getElementById('loanProduct')?.value);
+        if (!p) return showToast('Mahsulot tanlang');
+        const qty = Math.max(1, Number(document.getElementById('loanQty')?.value || 1));
+        const rate = Math.max(0, Number(document.getElementById('loanRate')?.value ?? p.rate ?? 0));
+        items = [{ productId: p.id, productName: p.name, qty, rate, date: startDate }];
+      }
+
+      const needByProd = {};
+      items.forEach(it => { needByProd[it.productId] = (needByProd[it.productId] || 0) + Number(it.qty || 0); });
+      for (const [pid, need] of Object.entries(needByProd)) {
+        const p = state.products.find(x => x.id === pid);
+        const avail = p ? Math.max(0, Number(p.total || 0) - Number(p.rented || 0)) : 0;
+        if (!p || need > avail) return showToast(`${p?.name || 'Mahsulot'}: omborda faqat ${avail} dona bor`);
+      }
+
+      for (const [pid, need] of Object.entries(needByProd)) {
+        const p = state.products.find(x => x.id === pid);
+        if (p) p.rented = Number(p.rented || 0) + need;
+      }
+
+      const discount = Math.max(0, Number(document.getElementById('loanDiscount')?.value || 0));
+      const paid = Math.max(0, Number(document.getElementById('loanPaid')?.value || 0));
+      const dailyGross = items.reduce((s, it) => s + Number(it.rate || 0) * Number(it.qty || 0), 0);
+      const gross = dailyGross * days;
+      const disc = Math.min(gross, discount);
+      const total = Math.max(0, gross - disc);
+      const actualPaid = Math.min(total, paid);
+      const debt = Math.max(0, total - actualPaid);
+
+      const totalQty = items.reduce((s, it) => s + Number(it.qty || 0), 0);
+      const productName = items.length > 1
+        ? `${items[0].productName} (+${items.length - 1} tur)`
+        : items[0].productName;
+
+      const loanId = 'l_' + Date.now();
+      state.loans.push({
+        id: loanId,
+        clientId,
+        clientName: client.name,
+        productId: items[0].productId,
+        productName,
+        qty: totalQty,
+        remainingQty: totalQty,
+        startDate,
+        dueDate,
+        days,
+        rate: dailyGross,
+        discount: disc,
+        total,
+        debt,
+        paidTotal: actualPaid,
+        items,
+        nonWorkingDays: [],
+        nonWorkingReason: '',
+        billableDays: days,
+        staffName: state.profile?.name || 'Mas’ul',
+        status: 'Faol'
+      });
+
+      if (actualPaid > 0) {
+        state.payments.unshift({
+          id: 'pay_' + Date.now(),
+          loanId,
+          client: client.name,
+          method: 'Naqd (boshlang‘ich)',
+          amount: actualPaid,
+          date: new Date().toLocaleDateString('uz-UZ')
+        });
+      }
+
+      draftLoanItems = [];
+      renderDraftLoanItems();
+      if (typeof addLog === 'function') addLog('Yangi ijara', `${client.name} — ${productName} (${totalQty} dona, ${startDate})`);
+      save(); renderAll(); showToast('Ijara rasmiylashtirildi');
+    }
+
+    function openEditLoanModal(loanId) {
+      const loan = state.loans.find(l => l.id === loanId);
+      if (!loan) return;
+      editingLoanId = loan.id;
+      editingLoanItems = Array.isArray(loan.items) && loan.items.length
+        ? loan.items.map(it => ({ ...it }))
+        : [{ productId: loan.productId, productName: loan.productName, qty: loan.remainingQty || loan.qty || 1, rate: loan.rate || 0, date: loan.startDate || localTodayStr() }];
+
+      const sel = document.getElementById('addonProduct');
+      if (sel) {
+        sel.innerHTML = state.products.map(p => {
+          const av = Math.max(0, Number(p.total || 0) - Number(p.rented || 0));
+          return `<option value="${p.id}">${esc(p.name)} (bo‘sh: ${av})</option>`;
+        }).join('');
+      }
+
+      const startEl = document.getElementById('editLoanStartDate');
+      const dueEl = document.getElementById('editLoanDueDate');
+      const rateEl = document.getElementById('editLoanRate');
+      const discEl = document.getElementById('editLoanDiscount');
+      const addonDateEl = document.getElementById('addonDate');
+      const subEl = document.getElementById('editLoanSub');
+
+      if (startEl) startEl.value = loan.startDate || localTodayStr();
+      if (dueEl) dueEl.value = loan.dueDate || loan.startDate || localTodayStr();
+      if (rateEl) rateEl.value = Number(loan.rate || 0);
+      if (discEl) discEl.value = Number(loan.discount || 0);
+      if (addonDateEl) addonDateEl.value = localTodayStr();
+      if (subEl) subEl.textContent = `Mijoz: ${loan.clientName} · Hozirgi qarz: ${Number(loan.debt || 0).toLocaleString('uz-UZ')} so‘m`;
+
+      renderEditingLoanItems();
+      recalcEditLoanModal();
+      const modal = document.getElementById('editLoanModal');
+      if (modal) modal.style.display = 'flex';
+    }
+
+    function renderEditingLoanItems() {
+      let box = document.getElementById('editLoanItemsList');
+      const modal = document.getElementById('editLoanModal');
+      if (!box && modal) {
+        const anchor = document.getElementById('addonProduct')?.closest('.card');
+        if (anchor) {
+          box = document.createElement('div');
+          box.id = 'editLoanItemsList';
+          box.style.marginTop = '10px';
+          anchor.appendChild(box);
+        }
+      }
+      if (!box) return;
+      box.innerHTML = editingLoanItems.map((it, idx) =>
+        `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 8px;background:#fff;border:1px solid var(--border);border-radius:8px;margin-bottom:4px;font-size:12px;">
+          <div><strong>${esc(it.productName)}</strong> · ${it.qty} dona × ${Number(it.rate || 0).toLocaleString('uz-UZ')} so‘m/kun <span style="color:var(--muted);">(${it.date || ''})</span></div>
+          <button type="button" class="btn btn-danger" style="padding:2px 7px;font-size:11px;" onclick="removeEditingLoanItem(${idx})">×</button>
+        </div>`
+      ).join('');
+    }
+
+    function addLoanAddonItem() {
+      const pid = document.getElementById('addonProduct')?.value;
+      const p = state.products.find(x => x.id === pid);
+      if (!p) return showToast('Mahsulot tanlang');
+      const qty = Math.max(1, Number(document.getElementById('addonQty')?.value || 1));
+      const rawRate = document.getElementById('addonRate')?.value;
+      const rate = rawRate !== '' && rawRate != null ? Math.max(0, Number(rawRate)) : Math.max(0, Number(p.rate || 0));
+      const date = document.getElementById('addonDate')?.value || localTodayStr();
+
+      const avail = Math.max(0, Number(p.total || 0) - Number(p.rented || 0));
+      if (qty > avail) return showToast(`${p.name}: omborda faqat ${avail} dona bo‘sh`);
+
+      editingLoanItems.push({ productId: p.id, productName: p.name, qty, rate, date, isNewAddon: true });
+      renderEditingLoanItems();
+      recalcEditLoanModal();
+      showToast(`${p.name} qo‘shimcha qatorga qo‘shildi`);
+    }
+
+    function removeEditingLoanItem(idx) {
+      editingLoanItems.splice(idx, 1);
+      renderEditingLoanItems();
+      recalcEditLoanModal();
+    }
+
+    function recalcEditLoanModal() {
+      const loan = state.loans.find(l => l.id === editingLoanId);
+      if (!loan) return;
+      const startDate = document.getElementById('editLoanStartDate')?.value || loan.startDate || localTodayStr();
+      const dueDate = document.getElementById('editLoanDueDate')?.value || startDate;
+      const discInput = Math.max(0, Number(document.getElementById('editLoanDiscount')?.value || 0));
+
+      let totalSum = 0;
+      editingLoanItems.forEach(it => {
+        const itemStart = it.date && it.date > startDate ? it.date : startDate;
+        const d = dueDate >= itemStart ? calcDaysBetween(itemStart, dueDate) : 1;
+        totalSum += Number(it.rate || 0) * Number(it.qty || 0) * d;
+      });
+      const finalTotal = Math.max(0, totalSum - discInput);
+      const paid = Number(loan.paidTotal || 0);
+      const newDebt = Math.max(0, finalTotal - paid);
+
+      const subEl = document.getElementById('editLoanSub');
+      if (subEl) {
+        subEl.textContent = `Mijoz: ${loan.clientName} · Yangi jami: ${finalTotal.toLocaleString('uz-UZ')} so‘m · Qarz: ${newDebt.toLocaleString('uz-UZ')} so‘m`;
+      }
+    }
+
+    function saveEditLoanModal() {
+      const loan = state.loans.find(l => l.id === editingLoanId);
+      if (!loan) return;
+
+      const startDate = document.getElementById('editLoanStartDate')?.value || loan.startDate || localTodayStr();
+      const dueDate = document.getElementById('editLoanDueDate')?.value || startDate;
+      const discInput = Math.max(0, Number(document.getElementById('editLoanDiscount')?.value || 0));
+
+      const newAddons = editingLoanItems.filter(it => it.isNewAddon);
+      for (const it of newAddons) {
+        const p = state.products.find(x => x.id === it.productId);
+        const avail = p ? Math.max(0, Number(p.total || 0) - Number(p.rented || 0)) : 0;
+        if (!p || it.qty > avail) return showToast(`${it.productName}: omborda yetarli dona yo‘q`);
+      }
+      for (const it of newAddons) {
+        const p = state.products.find(x => x.id === it.productId);
+        if (p) p.rented = Number(p.rented || 0) + Number(it.qty || 0);
+        delete it.isNewAddon;
+      }
+
+      let totalSum = 0;
+      editingLoanItems.forEach(it => {
+        const itemStart = it.date && it.date > startDate ? it.date : startDate;
+        const d = dueDate >= itemStart ? calcDaysBetween(itemStart, dueDate) : 1;
+        totalSum += Number(it.rate || 0) * Number(it.qty || 0) * d;
+      });
+
+      const finalTotal = Math.max(0, totalSum - discInput);
+      const paid = Number(loan.paidTotal || 0);
+      const totalQty = editingLoanItems.reduce((s, it) => s + Number(it.qty || 0), 0);
+
+      loan.startDate = startDate;
+      loan.dueDate = dueDate;
+      loan.discount = discInput;
+      loan.items = editingLoanItems.map(it => ({ ...it }));
+      loan.qty = totalQty;
+      loan.remainingQty = Math.min(totalQty, Math.max(Number(loan.remainingQty || 0), totalQty));
+      loan.productName = editingLoanItems.length > 1
+        ? `${editingLoanItems[0].productName} (+${editingLoanItems.length - 1} tur)`
+        : (editingLoanItems[0]?.productName || loan.productName);
+      loan.total = finalTotal;
+      loan.debt = Math.max(0, finalTotal - paid);
+
+      const modal = document.getElementById('editLoanModal');
+      if (modal) modal.style.display = 'none';
+      if (typeof addLog === 'function') addLog('Shartnoma yangilandi', `${loan.clientName} — ${loan.productName}`);
+      save(); renderAll(); showToast('Shartnoma yangilandi');
+    }
+    }
     function clearTestDataKeepCatalog() {
       if (!confirm('Barcha mijozlar, shartnomalar, to‘lovlar, qarzlar va tarix o‘chiriladi. Mahsulotlar saqlanib qoladi. Davom etasizmi?')) return;
       state.clients = [];
