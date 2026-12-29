@@ -559,7 +559,10 @@
           <div class="settings-row-left"><span class="settings-ico">↑</span><div><div class="settings-title">Zaxira nusxa (JSON)</div><div class="settings-sub">Ma’lumotlarni yuklab olish</div></div></div>
           <span class="settings-chev">›</span>
         </button>
-
+<button type="button" class="settings-row" onclick="clearTestDataKeepCatalog()">
+          <div class="settings-row-left"><span class="settings-ico" style="background:#fee2e2;color:#dc2626;">🗑</span><div><div class="settings-title" style="color:#dc2626;">Sinov ma’lumotlarini tozalash</div><div class="settings-sub">Mijoz, shartnoma, to‘lov va qarzlarni o‘chiradi</div></div></div>
+          <span class="settings-chev">›</span>
+</button>
         <label class="settings-row" style="margin:0;">
           <div class="settings-row-left"><span class="settings-ico">↓</span><div><div class="settings-title">JSON tiklash</div><div class="settings-sub">Zaxira fayldan ma’lumotlarni qaytarish</div></div></div>
           <span class="settings-chev">›</span>
@@ -2251,6 +2254,21 @@
       syncTimer = setTimeout(() => {
         pushCloudState().catch(() => {});
       }, 500);
+    }
+    function clearTestDataKeepCatalog() {
+      if (!confirm('Barcha mijozlar, shartnomalar, to‘lovlar, qarzlar va tarix o‘chiriladi. Mahsulotlar saqlanib qoladi. Davom etasizmi?')) return;
+      state.clients = [];
+      state.loans = [];
+      state.returns = [];
+      state.payments = [];
+      state.expenses = [];
+      state.notifications = [];
+      state.logs = [];
+      state.products.forEach(p => { p.rented = 0; });
+      if (typeof addLog === 'function') addLog('Tozalash', 'Sinov ma’lumotlari o‘chirildi');
+      save();
+      renderAll();
+      showToast('Sinov ma’lumotlari tozalandi!');
     }
   </script>
 </body>
