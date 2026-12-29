@@ -716,15 +716,22 @@
     <section id="loans" class="tab">
       <div class="section-head"><h2>Ijara shartnomalari</h2><span>Faqat faol shartnomalar</span></div>
       <div class="grid-2">
-        <div class="card">
+       <div class="card">
           <h3 style="margin-top:0;">Yangi ijara</h3>
           <div class="field"><label for="loanClient">Mijoz</label><select id="loanClient"></select></div>
-          <div class="field"><label for="loanProduct">Mahsulot</label><select id="loanProduct" onchange="syncLoanRateFromProduct()"></select></div>
-          <div class="field"><label for="loanQty">Soni (dona)</label><input id="loanQty" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
-          <div class="grid-2" style="gap:10px;">
-            <div class="field"><label for="loanRate">Narx (so‘m/kun)</label><input id="loanRate" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
-            <div class="field"><label for="loanDiscount">Chegirma (so‘m)</label><input id="loanDiscount" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
+
+          <div style="background:#f8fafc;border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:12px;">
+            <div style="font-size:12.5px;font-weight:700;margin-bottom:8px;">Mahsulot qo‘shish (bir nechta tur)</div>
+            <div class="field" style="margin-bottom:8px;"><label for="loanProduct">Mahsulot</label><select id="loanProduct" onchange="syncLoanRateFromProduct()"></select></div>
+            <div class="grid-2" style="gap:10px;">
+              <div class="field" style="margin-bottom:8px;"><label for="loanQty">Soni (dona)</label><input id="loanQty" type="number" min="1" value="1" oninput="updateLoanPreview()" /></div>
+              <div class="field" style="margin-bottom:8px;"><label for="loanRate">Narx (so‘m/kun)</label><input id="loanRate" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
+            </div>
+            <button type="button" class="btn" style="width:100%;" onclick="addDraftLoanItem()">+ Mahsulotni ro‘yxatga qo‘shish</button>
+            <div id="draftLoanItems" style="margin-top:8px;font-size:12.5px;"></div>
           </div>
+
+          <div class="field"><label for="loanDiscount">Chegirma (so‘m)</label><input id="loanDiscount" type="number" min="0" value="0" oninput="updateLoanPreview()" /></div>
           <div class="grid-2" style="gap:10px;">
             <div class="field"><label for="loanStartDate">Berilgan sana (boshlanish)</label><input id="loanStartDate" type="date" oninput="updateLoanPreview()" /></div>
             <div class="field"><label for="loanDueDate">Qaytarish sanasi</label><input id="loanDueDate" type="date" oninput="updateLoanPreview()" /></div>
