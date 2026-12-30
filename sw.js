@@ -1,4 +1,4 @@
-const CACHE_NAME = 'hisob-al-pwa-v5';
+const CACHE_NAME = 'hisob-al-pwa-v6';
 const CORE_ASSETS = [
   './',
   './index.html',
