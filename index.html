@@ -1019,7 +1019,10 @@
 
     let state = createDefaultState();
     let currentWarehouseTab = 'available';
-
+let state = createDefaultState();
+    let currentWarehouseTab = 'available';
+    let draftLoanItemsList = [];
+    const draftLoanItemsEl = document.getElementById('draftLoanItems');
     function esc(v) {
       return String(v ?? '')
         .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
@@ -2581,7 +2584,6 @@
       if (modal) modal.style.display = 'none';
       if (typeof addLog === 'function') addLog('Shartnoma yangilandi', `${loan.clientName} — ${loan.productName}`);
       save(); renderAll(); showToast('Shartnoma yangilandi');
-    }
     }
     function clearTestDataKeepCatalog() {
       if (!confirm('Barcha mijozlar, shartnomalar, to‘lovlar, qarzlar va tarix o‘chiriladi. Mahsulotlar saqlanib qoladi. Davom etasizmi?')) return;
